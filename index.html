@@ -1939,7 +1939,6 @@
 
       clearMissingHighlights();
 
-      // 모든 미응답 문항에 '미응답 문항' 배지 표시
       missingItems.forEach((it) => {
         const card = document.getElementById(`q_card_${it.id}`);
         if (card) {
@@ -1953,7 +1952,6 @@
         }
       });
 
-      // 순차 커서 기준으로 다음 미응답 문항 선택
       const target = missingItems[jumpCursorIndex % missingItems.length];
       jumpCursorIndex = (jumpCursorIndex + 1) % missingItems.length;
 
