@@ -1,773 +1,2253 @@
-/**
- * 김제시가족센터 결혼이민자 상호문화 역량 조사 — 설문 자동 기록 및 분석 스크립트
- * - 설문(index.html)에서 전송된 응답을 '설문응답' 시트에 자동 기록
- * - 기록된 응답 데이터를 중심으로 '전체분석', '개인분석', '종합해석가이드' 자동 산출
- */
-
-const ORG_TITLE = "김제시가족센터 결혼이민자 상호문화 역량 조사";
-const SHEET_RAW = "설문응답";
-const SHEET_OVERALL = "전체분석";
-const SHEET_INDIV = "개인분석";
-const SHEET_GUIDE = "종합해석가이드";
-
-const RAW_HEADERS = [
-  "응답번호",
-  "제출일시",
-  "응답언어",
-  "성명_이니셜",
-  "출신국가_지역",
-  "한국거주기간",
-  "조사구분",
-  "개방존중_합계",
-  "개방존중_평균",
-  "교류참여_합계",
-  "교류참여_평균",
-  "소통자신감_합계",
-  "소통자신감_평균",
-  "차이조율_합계",
-  "차이조율_평균",
-  "전체총점",
-  "전체평균",
-  "전체수준",
-  "Q1", "Q2", "Q3", "Q4", "Q5",
-  "Q6", "Q7", "Q8", "Q9", "Q10",
-  "Q11", "Q12", "Q13", "Q14", "Q15",
-  "Q16", "Q17", "Q18", "Q19", "Q20"
-];
-
-const REVERSE_Q_IDS = new Set([4, 8, 12, 16, 20]);
-
-const QUESTION_META = [
-  { id: 1, area: "1. 문화적 개방·존중", rev: false, text: "나는 한국 문화와 내 고향 문화의 차이를 자연스럽게 인정한다." },
-  { id: 2, area: "1. 문화적 개방·존중", rev: false, text: "나는 한국 사회의 생활 방식이나 관습을 편견 없이 알아가려 한다." },
-  { id: 3, area: "1. 문화적 개방·존중", rev: false, text: "나는 나와 생각이 다른 사람이라도 그 사람의 배경을 존중하려 한다." },
-  { id: 4, area: "1. 문화적 개방·존중", rev: true,  text: "나는 내 고향의 방식만이 가장 옳다고 생각한다. [역채점]" },
-  { id: 5, area: "1. 문화적 개방·존중", rev: false, text: "나는 서로 다른 문화가 함께 어우러지는 것이 좋은 일이라고 생각한다." },
-  { id: 6, area: "2. 교류·참여 의지", rev: false, text: "나는 이웃이나 지역사회 모임, 행사에 참여하는 것을 즐긴다." },
-  { id: 7, area: "2. 교류·참여 의지", rev: false, text: "나는 한국 사람이나 다른 나라 출신 사람들과 먼저 인사를 나누는 편이다." },
-  { id: 8, area: "2. 교류·참여 의지", rev: true,  text: "나는 낯선 사람들과 어울리는 자리가 생기면 피하고 싶어진다. [역채점]" },
-  { id: 9, area: "2. 교류·참여 의지", rev: false, text: "나는 가족이나 이웃과 함께 어울리며 새로운 관계를 만드는 데 관심이 있다." },
-  { id: 10, area: "2. 교류·참여 의지", rev: false, text: "나는 지역사회 활동이나 교육 프로그램에 참여해 보려 노력한다." },
-  { id: 11, area: "3. 소통 자신감·여유", rev: false, text: "나는 한국어 표현이 완벽하지 않아도 내 마음을 전하려고 시도한다." },
-  { id: 12, area: "3. 소통 자신감·여유", rev: true,  text: "나는 문화 차이로 오해가 생길 것 같으면 쉽게 당황하거나 위축된다. [역채점]" },
-  { id: 13, area: "3. 소통 자신감·여유", rev: false, text: "나는 상대가 내 말을 잘 이해하지 못해도 차분하게 다시 설명하려 한다." },
-  { id: 14, area: "3. 소통 자신감·여유", rev: false, text: "나는 낯선 문화적 상황에서도 지나치게 긴장하지 않고 버틸 수 있다." },
-  { id: 15, area: "3. 소통 자신감·여유", rev: false, text: "나는 소통 과정에서 실수를 하더라도 스스로를 과하게 탓하지 않는다." },
-  { id: 16, area: "4. 차이 조율·맥락 이해", rev: true,  text: "나는 한국 사람이나 가족의 행동이 낯설 때 이유를 묻기보다 단정 짓는다. [역채점]" },
-  { id: 17, area: "4. 차이 조율·맥락 이해", rev: false, text: "나는 상대의 말뿐 아니라 표정이나 상황 맥락을 함께 살피려 한다." },
-  { id: 18, area: "4. 차이 조율·맥락 이해", rev: false, text: "나는 나와 다른 방식이 나왔을 때 '틀림'이 아니라 '다름'으로 보려 한다." },
-  { id: 19, area: "4. 차이 조율·맥락 이해", rev: false, text: "나는 의견이나 생활 습관이 다를 때 서로 맞춰갈 방법을 찾으려 한다." },
-  { id: 20, area: "4. 차이 조율·맥락 이해", rev: true,  text: "나는 문화 차이로 갈등이 생길 때 대화를 포기하고 닫아버리는 편이다. [역채점]" }
-];
-
-const AREA_SPECS = [
-  { key: "openness", short: "개방·존중", label: "1. 문화적 개방·존중", sumIdx: 7, avgIdx: 8 },
-  { key: "engagement", short: "교류·참여", label: "2. 교류·참여 의지", sumIdx: 9, avgIdx: 10 },
-  { key: "confidence", short: "소통자신감", label: "3. 소통 자신감·여유", sumIdx: 11, avgIdx: 12 },
-  { key: "coordination", short: "차이조율", label: "4. 차이 조율·맥락 이해", sumIdx: 13, avgIdx: 14 }
-];
-
-function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu("김제시가족센터 분석")
-    .addItem("1. 기록된 설문 기준 전체·개인 분석 갱신", "recalculateFromRecordedResponses")
-    .addItem("2. 테스트 샘플 5건 추가", "insertSampleRowsForTest")
-    .addItem("3. 설문응답 데이터 초기화(0건으로 비우기)", "clearAllResponsesAndRefresh")
-    .addToUi();
-}
-
-function getOrCreateSheet_(name) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
-  }
-  return sheet;
-}
-
-/**
- * '설문응답' 시트의 1행 헤더가 '응답번호'로 시작하지 않으면 즉시 38열 헤더로 교정합니다.
- */
-function ensureRawSheet_() {
-  const sheet = getOrCreateSheet_(SHEET_RAW);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, RAW_HEADERS.length).setValues([RAW_HEADERS]);
-  } else {
-    const firstCell = String(sheet.getRange(1, 1).getValue() || "").trim();
-    if (firstCell !== "응답번호") {
-      const maxR = Math.max(sheet.getLastRow(), 2);
-      const maxC = Math.max(sheet.getLastColumn(), RAW_HEADERS.length);
-      sheet.getRange(1, 1, maxR, maxC).clearContent();
-      sheet.getRange(1, 1, 1, RAW_HEADERS.length).setValues([RAW_HEADERS]);
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>김제시가족센터 · 결혼이민자 상호문화 역량 조사</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+Khmer:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;600;700&family=Noto+Sans+Mongolian&family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0f1e36;
+      --navy-2: #1c3358;
+      --gold: #b68a3e;
+      --gold-light: #d2a85c;
+      --gold-bg: #f8f2e4;
+      --gold-line: rgba(182, 138, 62, 0.42);
+      --bg: #f6f3ec;
+      --bg-deep: #ede7da;
+      --surface: #ffffff;
+      --surface-alt: #fdfcf9;
+      --ink: #171f2b;
+      --muted: #586272;
+      --line: #e2dcd0;
+      --line-gold: #d4c3a1;
+      --ok: #175e43;
+      --ok-bg: #e7f5ee;
+      --warn: #934f0c;
+      --warn-bg: #fff1df;
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow:
+        0 22px 48px -18px rgba(15, 30, 54, 0.14),
+        0 4px 14px -4px rgba(15, 30, 54, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
     }
-  }
-  sheet.setFrozenRows(1);
-  sheet.getRange(1, 1, 1, RAW_HEADERS.length)
-    .setFontWeight("bold")
-    .setBackground("#0f1e36")
-    .setFontColor("#ffffff")
-    .setHorizontalAlignment("center")
-    .setVerticalAlignment("middle")
-    .setWrap(true);
-  sheet.setRowHeight(1, 34);
-  return sheet;
-}
 
-function normalizeGrade_(avg) {
-  if (avg >= 4.0) return "높음";
-  if (avg >= 3.0) return "보통";
-  return "보완 필요";
-}
+    * {
+      box-sizing: border-box;
+    }
 
-function formatReadability_(sheet, maxCols, defaultRowHeight) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= 0) return;
-  const cols = Math.max(maxCols, sheet.getLastColumn());
-  sheet.getRange(1, 1, lastRow, cols).setWrap(true).setVerticalAlignment("middle");
-  sheet.setRowHeights(1, lastRow, defaultRowHeight || 30);
-  sheet.setRowHeight(1, 38);
-}
+    html {
+      scroll-behavior: smooth;
+    }
 
-/**
- * 설문 원응답(Q1~Q20)에서 영역 합계·평균·총점·수준을 계산합니다.
- */
-function scoreFromRawAnswers_(rawAnswersMap) {
-  const qVals = [];
-  const convVals = [];
+    body {
+      margin: 0;
+      padding: 32px 16px 92px;
+      background:
+        radial-gradient(ellipse 85% 48% at 50% -8%, rgba(182, 138, 62, 0.15), transparent 72%),
+        radial-gradient(circle at 8% 18%, rgba(15, 30, 54, 0.05), transparent 42%),
+        radial-gradient(circle at 92% 72%, rgba(182, 138, 62, 0.08), transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans KR", "Noto Sans", "Noto Sans Khmer", "Noto Sans Lao", sans-serif;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
 
-  for (let i = 1; i <= 20; i++) {
-    const n = Number(rawAnswersMap[i]);
-    const valid = !isNaN(n) && n >= 1 && n <= 5 ? n : 0;
-    qVals.push(valid || "");
-    convVals.push(valid > 0 ? (REVERSE_Q_IDS.has(i) ? 6 - valid : valid) : 0);
-  }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
 
-  const sumSlice = (start, end) => convVals.slice(start, end).reduce((a, b) => a + b, 0);
-  const s1 = sumSlice(0, 5);
-  const s2 = sumSlice(5, 10);
-  const s3 = sumSlice(10, 15);
-  const s4 = sumSlice(15, 20);
-  const totalPts = s1 + s2 + s3 + s4;
-  const totalAvg = Number((totalPts / 20).toFixed(2));
+    .lang-bar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line-gold);
+      border-radius: var(--radius-lg);
+      padding: 15px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
-  return {
-    qVals,
-    s1, a1: Number((s1 / 5).toFixed(2)),
-    s2, a2: Number((s2 / 5).toFixed(2)),
-    s3, a3: Number((s3 / 5).toFixed(2)),
-    s4, a4: Number((s4 / 5).toFixed(2)),
-    totalPts,
-    totalAvg,
-    grade: normalizeGrade_(totalAvg)
-  };
-}
+    .lang-bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
 
-/**
- * '설문응답' 시트에 기록된 행들을 기준으로 점수를 재검증하고 '전체분석'·'개인분석'·'종합해석가이드'를 다시 생성합니다.
- */
-function recalculateFromRecordedResponses() {
-  const sheet = ensureRawSheet_();
-  const lastRow = sheet.getLastRow();
-  const validRows = [];
+    .org-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
 
-  if (lastRow > 1) {
-    const maxC = Math.max(RAW_HEADERS.length, sheet.getLastColumn());
-    const rawBlock = sheet.getRange(2, 1, lastRow - 1, maxC).getValues();
+    .org-tag::before {
+      content: "✦";
+      color: var(--gold-light);
+      font-size: 0.85rem;
+    }
 
-    rawBlock.forEach((r, idx) => {
-      const hasAnyContent = r.some((cell) => cell !== "" && cell !== null);
-      if (!hasAnyContent) return;
+    .bilingual-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--navy-2);
+      cursor: pointer;
+      user-select: none;
+    }
 
-      const code = String(r[0] || "").trim() || ("KJ-" + Utilities.formatString("%03d", idx + 1));
-      const dt = r[1] || new Date();
-      const lang = String(r[2] || "ko").trim() || "ko";
-      const name = String(r[3] || "미기입").trim() || "미기입";
-      const origin = String(r[4] || "미기입").trim() || "미기입";
-      const years = String(r[5] || "미기입").trim() || "미기입";
-      const wave = String(r[6] || "일반 진단").trim() || "일반 진단";
+    .bilingual-toggle input {
+      accent-color: var(--navy);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
 
-      const ansMap = {};
-      let validCount = 0;
-      for (let q = 1; q <= 20; q++) {
-        const val = Number(r[17 + q]);
-        if (!isNaN(val) && val >= 1 && val <= 5) {
-          ansMap[q] = val;
-          validCount++;
+    .lang-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .lang-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-pill:hover {
+      border-color: var(--gold);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+
+    .lang-pill.active {
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: var(--surface);
+      border-color: var(--navy);
+      box-shadow: 0 6px 16px rgba(15, 30, 54, 0.22);
+    }
+
+    .card {
+      position: relative;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--surface-alt) 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 32px 30px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(182, 138, 62, 0.18);
+      border-radius: calc(var(--radius-xl) - 6px);
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--navy);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .sub-en {
+      font-family: "Cormorant Garamond", "Noto Serif KR", serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      color: var(--gold);
+      margin: 0 0 4px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-family: "Noto Serif KR", "Cormorant Garamond", sans-serif;
+      font-size: clamp(1.48rem, 2.7vw, 2.02rem);
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      line-height: 1.32;
+    }
+
+    .gold-rule {
+      width: 72px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold), transparent);
+      margin: 14px 0 16px;
+    }
+
+    .lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 16px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy-2);
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--line-gold);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.93rem;
+      font-family: inherit;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(182, 138, 62, 0.18);
+    }
+
+    .other-origin-wrap {
+      display: none;
+      margin-top: 8px;
+    }
+
+    .other-origin-wrap.visible {
+      display: block;
+    }
+
+    .progress-banner {
+      position: sticky;
+      top: 10px;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line-gold);
+      border-radius: var(--radius-md);
+      padding: 12px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 24px rgba(15, 30, 54, 0.08);
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .progress-rail {
+      height: 7px;
+      background: var(--bg-deep);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--navy), var(--gold-light));
+      border-radius: 999px;
+      transition: width 0.28s ease;
+    }
+
+    .sec-title {
+      margin: 0 0 14px;
+      font-family: "Noto Serif KR", "Noto Sans KR", sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .sec-title::before {
+      content: "";
+      width: 4px;
+      height: 22px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--gold-light), var(--gold));
+      display: inline-block;
+    }
+
+    .scale-box {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      border-radius: var(--radius-md);
+      padding: 13px 18px;
+      font-size: 0.88rem;
+      color: var(--navy);
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+
+    .q-item {
+      padding: 20px 14px;
+      margin: 4px -14px;
+      border-radius: var(--radius-md);
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 86px;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .q-item:last-child {
+      border-bottom: none;
+    }
+
+    .q-item.missing-focus {
+      background: var(--warn-bg);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 0 0 4px rgba(182, 138, 62, 0.16);
+    }
+
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .q-area {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .q-rev {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--warn);
+      background: var(--warn-bg);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .q-need {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #991b1b;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .q-text {
+      font-size: 1.03rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 4px 0;
+    }
+
+    .q-ko {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 2px 0 12px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(118px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .choice-grid {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 22px 18px;
+      }
+      .q-item {
+        padding: 18px 10px;
+        margin: 4px -10px;
+      }
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.16s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--gold);
+      background: var(--gold-bg);
+    }
+
+    .choice-btn input[type="radio"] {
+      accent-color: var(--navy);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .choice-btn.selected {
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: var(--surface);
+      border-color: var(--navy);
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(15, 30, 54, 0.16);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      padding: 12px 22px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: var(--surface);
+      box-shadow: 0 8px 20px rgba(15, 30, 54, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(15, 30, 54, 0.26);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--navy);
+      border-color: var(--line-gold);
+    }
+
+    .btn-secondary:hover {
+      background: var(--gold-bg);
+    }
+
+    .alert-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-bg);
+      border: 1px solid var(--gold-line);
+      color: var(--warn);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .sync-msg {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    #resultCard {
+      display: none;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin: 18px 0 24px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--line-gold);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.79rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .kpi-val {
+      font-family: "Cormorant Garamond", "Noto Serif KR", serif;
+      font-size: 1.72rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .chart-panel {
+      display: grid;
+      grid-template-columns: minmax(260px, 330px) 1fr;
+      gap: 26px;
+      align-items: center;
+      margin-bottom: 24px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+    }
+
+    @media (max-width: 780px) {
+      .chart-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .radar-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .bars-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-deep);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--navy), var(--gold-light));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 6px;
+      background: var(--surface);
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 12px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--navy);
+      color: var(--surface);
+      font-weight: 600;
+    }
+
+    td.left, th.left {
+      text-align: left;
+    }
+
+    tr:nth-child(even) td {
+      background: var(--surface-alt);
+    }
+
+    .tag-high {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .tag-mid {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gold-bg);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .tag-low {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .summary-box {
+      margin-top: 18px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      font-size: 0.92rem;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: var(--surface); padding: 0; }
+      .card { box-shadow: none; border: 1px solid #bbb; }
+      .card::before { display: none; }
+      #resultCard { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="lang-bar no-print">
+      <div class="lang-bar-top">
+        <span class="org-tag">김제시가족센터 · GIMJE FAMILY CENTER</span>
+        <label class="bilingual-toggle">
+          <input type="checkbox" id="toggleKoSub" checked />
+          <span id="lblKoSub">한국어 원문 병기</span>
+        </label>
+      </div>
+      <div class="lang-pills" id="langPills">
+        <button type="button" class="lang-pill active" data-lang="ko">한국어</button>
+        <button type="button" class="lang-pill" data-lang="vi">Tiếng Việt</button>
+        <button type="button" class="lang-pill" data-lang="tl">Filipino</button>
+        <button type="button" class="lang-pill" data-lang="zh">简体中文</button>
+        <button type="button" class="lang-pill" data-lang="km">ភាសាខ្មែរ</button>
+        <button type="button" class="lang-pill" data-lang="ja">日本語</button>
+        <button type="button" class="lang-pill" data-lang="mn">Монгол</button>
+        <button type="button" class="lang-pill" data-lang="lo">ພາສາລາວ</button>
+        <button type="button" class="lang-pill" data-lang="ru">Русский</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <span class="badge" id="uiBadge">김제시가족센터 상호문화 역량 조사</span>
+      <div class="sub-en" id="uiSubEn">GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY</div>
+      <h1 id="uiTitle">김제시가족센터 결혼이민자 상호문화 역량 조사</h1>
+      <div class="gold-rule"></div>
+      <p class="lead" id="uiIntro">
+        김제시가족센터에서 결혼이민자 여러분의 안정적인 지역 정착과 따뜻한 가족·이웃 소통을 지원하기 위해 마련한 상호문화 역량 자가진단입니다. (총 20문항 · 5점 척도)
+      </p>
+
+      <div class="meta-grid">
+        <div class="field">
+          <label for="fName" id="lblName">성명 / 이니셜</label>
+          <input type="text" id="fName" placeholder="예: 김민지 / 익명-01" />
+        </div>
+        <div class="field">
+          <label for="fOrigin" id="lblOrigin">출신 국가</label>
+          <select id="fOrigin"></select>
+          <div class="other-origin-wrap" id="otherOriginWrap">
+            <input type="text" id="fOriginOther" placeholder="" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="fYears" id="lblYears">한국 거주 기간</label>
+          <select id="fYears">
+            <option value="">-</option>
+            <option value="2년 미만">2년 미만 (&lt; 2)</option>
+            <option value="2~5년">2~5년 (2–5)</option>
+            <option value="6~10년">6~10년 (6–10)</option>
+            <option value="10년 초과">10년 초과 (&gt; 10)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fWave" id="lblWave">조사 구분</label>
+          <select id="fWave">
+            <option value="일반 진단">일반 진단</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div class="progress-banner no-print">
+      <div class="progress-top">
+        <span id="uiProgressLabel">응답 진행률</span>
+        <span id="uiProgressCount">0 / 20 (0%)</span>
+      </div>
+      <div class="progress-rail">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </div>
+
+    <section class="card no-print">
+      <h2 class="sec-title" id="uiQuestionsTitle">설문 문항 (20문항)</h2>
+      <div class="scale-box" id="uiScaleBox"></div>
+
+      <form id="surveyForm">
+        <div id="questionsList"></div>
+        <div class="alert-banner" id="alertBanner"></div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="btnCalc">결과표 보기</button>
+          <button type="reset" class="btn btn-secondary" id="btnReset">초기화</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" id="resultCard">
+      <h2 class="sec-title" id="uiResultTitle">김제시가족센터 상호문화 역량 결과표</h2>
+      <p class="lead" id="uiMetaLine" style="margin-bottom:6px;"></p>
+      <div class="sync-msg no-print" id="syncMsg"></div>
+
+      <div class="kpi-row" id="kpiRow"></div>
+
+      <div class="chart-panel">
+        <div class="radar-wrap">
+          <svg id="radarChart" width="270" height="250" viewBox="0 0 270 250" aria-label="4개 영역 방사형 프로필 차트"></svg>
+        </div>
+        <div class="bars-stack" id="domainBars"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="left" id="thArea">영역 (각 5문항)</th>
+              <th id="thPts">합계 (/25)</th>
+              <th id="thMean">평균 (/5.0)</th>
+              <th id="thGrade">수준</th>
+              <th class="left" id="thDesc">해석 및 안내</th>
+            </tr>
+          </thead>
+          <tbody id="resultTbody"></tbody>
+          <tfoot>
+            <tr>
+              <th class="left" id="tfSum">전체 합계 (20문항)</th>
+              <th id="tfTotalPts">-</th>
+              <th id="tfTotalMean">-</th>
+              <th id="tfTotalGrade">-</th>
+              <th class="left" id="tfTotalNote">-</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="summary-box" id="summaryBox"></div>
+
+      <div class="btn-row no-print">
+        <button type="button" class="btn btn-secondary" id="btnCsv">CSV 저장</button>
+        <button type="button" class="btn btn-secondary" id="btnPrint" onclick="window.print()">인쇄 / PDF 저장</button>
+      </div>
+    </section>
+
+    <footer class="footer no-print" id="uiFooter">
+      김제시가족센터 · 결혼이민자 상호문화 역량 자가진단 시스템
+    </footer>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGhVhxsqL9TYW0CGOVyYwa4OxAtDuumsv_NXNKkwQwhEDxo_5ePmZTw0tTmUWFj9KWqA/exec";
+
+    const COUNTRIES = [
+      { value: "", labels: { ko: "출신국가를 선택하세요", vi: "Chọn quốc gia xuất thân", tl: "Piliin ang bansang pinagmulan", zh: "请选择来源国家", km: "ជ្រើសរើសប្រទេសកំណើត", ja: "出身国を選択してください", mn: "Гарал үүслийн улсаа сонгоно уу", lo: "ເລືອກປະເທດຕົ້ນກຳເນີດ", ru: "Выберите страну происхождения" } },
+      { value: "베트남", labels: { ko: "베트남", vi: "Việt Nam", tl: "Vietnam", zh: "越南", km: "វៀតណាម", ja: "ベトナム", mn: "Вьетнам", lo: "ຫວຽດນາມ", ru: "Вьетнам" } },
+      { value: "필리핀", labels: { ko: "필리핀", vi: "Philippines", tl: "Pilipinas", zh: "菲律宾", km: "ហ្វីលីពីន", ja: "フィリピン", mn: "Филиппин", lo: "ຟີລິບປິນ", ru: "Филиппины" } },
+      { value: "중국", labels: { ko: "중국", vi: "Trung Quốc", tl: "Tsina", zh: "中国", km: "ចិន", ja: "中国", mn: "Хятад", lo: "ຈີນ", ru: "Китай" } },
+      { value: "캄보디아", labels: { ko: "캄보디아", vi: "Campuchia", tl: "Cambodia", zh: "柬埔寨", km: "កម្ពុជា", ja: "カンボジア", mn: "Камбож", lo: "ກຳປູເຈຍ", ru: "Камбоджа" } },
+      { value: "일본", labels: { ko: "일본", vi: "Nhật Bản", tl: "Japan", zh: "日本", km: "ជប៉ុន", ja: "日本", mn: "Япон", lo: "ຍີ່ປຸ່ນ", ru: "Япония" } },
+      { value: "몽골", labels: { ko: "몽골", vi: "Mông Cổ", tl: "Mongolia", zh: "蒙古", km: "ម៉ុងហ្គោលី", ja: "モンゴル", mn: "Монгол", lo: "ມົງໂກລີ", ru: "Монголия" } },
+      { value: "라오스", labels: { ko: "라오스", vi: "Lào", tl: "Laos", zh: "老挝", km: "ឡាវ", ja: "ラオス", mn: "Лаос", lo: "ລາວ", ru: "Лаос" } },
+      { value: "러시아", labels: { ko: "러시아", vi: "Nga", tl: "Russia", zh: "俄罗斯", km: "រុស្ស៊ី", ja: "ロシア", mn: "Орос", lo: "ລັດເຊຍ", ru: "Россия" } },
+      { value: "태국", labels: { ko: "태국", vi: "Thái Lan", tl: "Thailand", zh: "泰国", km: "ថៃ", ja: "タイ", mn: "Тайланд", lo: "ໄທ", ru: "Таиланд" } },
+      { value: "우즈베키스탄", labels: { ko: "우즈베키스탄", vi: "Uzbekistan", tl: "Uzbekistan", zh: "乌兹别克斯坦", km: "អ៊ូសបេគីស្ថាន", ja: "ウズベキスタン", mn: "Узбекистан", lo: "ອຸສເບກິດສະຖານ", ru: "Узбекистан" } },
+      { value: "기타", labels: { ko: "기타 (직접 입력)", vi: "Khác (Tự nhập)", tl: "Iba pa (Ilagay)", zh: "其他（手动输入）", km: "ផ្សេងៗ (បញ្ចូលដោយខ្លួនឯង)", ja: "その他（直接入力）", mn: "Бусад (Бичих)", lo: "ອື່ນໆ (ພິມເອງ)", ru: "Другое (Указать)" } }
+    ];
+
+    const LANGS = {
+      ko: {
+        koSubLabel: "한국어 원문 병기",
+        badge: "김제시가족센터 상호문화 역량 조사",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "김제시가족센터 결혼이민자 상호문화 역량 조사",
+        intro: "김제시가족센터에서 결혼이민자 여러분의 안정적인 지역 정착과 따뜻한 가족·이웃 소통을 지원하기 위해 마련한 상호문화 역량 자가진단입니다. (총 20문항 · 5점 척도)",
+        footer: "김제시가족센터 · 결혼이민자 상호문화 역량 자가진단 시스템",
+        name: "성명 / 이니셜",
+        origin: "출신 국가",
+        originOtherPlaceholder: "출신 국가명을 직접 입력해 주세요",
+        years: "한국 거주 기간",
+        wave: "조사 구분",
+        waveValue: "일반 진단",
+        progress: "응답 진행률",
+        qTitle: "설문 문항 (20문항)",
+        scale: ["1. 전혀 그렇지 않다", "2. 그렇지 않다", "3. 보통이다", "4. 그렇다", "5. 매우 그렇다"],
+        revTag: "역채점",
+        needTag: "미응답 문항",
+        jumpAlert: "아직 응답하지 않은 문항이 {rem}개 있습니다(남은 미응답: {ids}). 해당 문항으로 이동했습니다. 한 번 더 누르면 다음 미응답 문항으로 이동합니다.",
+        calc: "결과표 보기",
+        reset: "초기화",
+        resTitle: "김제시가족센터 상호문화 역량 결과표",
+        thArea: "영역 (5문항)",
+        thPts: "합계 (/25)",
+        thMean: "평균 (/5.0)",
+        thGrade: "수준",
+        thDesc: "해석 및 안내",
+        tfSum: "전체 합계 (20문항)",
+        csv: "CSV 저장",
+        print: "인쇄 / PDF 저장",
+        syncSaved: "김제시가족센터 조사 시트에 응답이 기록되었습니다.",
+        syncPending: "구글 스프레드시트 연동 전입니다. (APPS_SCRIPT_URL 설정 시 자동 기록)",
+        syncDoneAlready: "이미 기록된 응답입니다. (새 응답은 '초기화' 후 제출해 주세요.)",
+        grades: { high: "높음", mid: "보통", low: "보완 필요" },
+        domains: {
+          openness: "1. 문화적 개방·존중",
+          engagement: "2. 교류·참여 의지",
+          confidence: "3. 소통 자신감·여유",
+          coordination: "4. 차이 조율·맥락 이해"
+        },
+        tips: {
+          openness: {
+            high: "자문화와 타문화의 차이를 균형 있게 인정하며 개방적인 태도를 보입니다.",
+            mid: "기본적인 존중 태도를 갖추었으나 일부 생활 관습에서는 신중한 편입니다.",
+            low: "익숙한 기준을 우선시하기 쉬우므로 서로의 생활 문화를 나누는 접점이 필요합니다."
+          },
+          engagement: {
+            high: "가족·이웃·지역사회 모임과 활동에 적극적으로 참여하려는 의지가 높습니다.",
+            mid: "관심은 있으나 상황이나 분위기에 맞춰 참여 여부를 신중히 결정합니다.",
+            low: "낯선 자리에서 위축될 수 있으므로 소규모 모임이나 동행 참여부터 권합니다."
+          },
+          confidence: {
+            high: "언어·문화 차이로 인한 긴장이나 오해 앞에서도 비교적 차분히 소통합니다.",
+            mid: "익숙한 상황에선 소통이 원활하지만 낯선 갈등 상황에선 긴장이 생길 수 있습니다.",
+            low: "소통 중 당황하거나 위축되기 쉬우므로 심리적 안전감과 쉬운 표현 연습이 도움이 됩니다."
+          },
+          coordination: {
+            high: "말과 행동의 맥락을 살피며 '다름'을 기준으로 차분히 조율하고 대화합니다.",
+            mid: "차이를 이해하려 애쓰지만 피로가 누적되면 단정이나 회피가 나타날 수 있습니다.",
+            low: "오해 상황에서 지레짐작하거나 대화를 닫기 쉬우므로 확인 질문 연습이 효과적입니다."
+          }
+        },
+        overall: {
+          high: "문화적 차이를 수용하고 소통·교류를 이어가는 역량이 전반적으로 높습니다.",
+          mid: "적응의 기초가 잘 자리 잡혀 있으며, 상대적으로 낮은 영역을 중심으로 지원하면 효과적입니다.",
+          low: "새로운 환경과 소통에서 부담이 큰 편이므로 단계적 교류와 정서적 지지가 권장됩니다."
+        },
+        noteTitle: "진단 요약",
+        strongLbl: "강점 영역",
+        weakLbl: "보완·지원 영역"
+      },
+      vi: {
+        koSubLabel: "Hiển thị nguyên bản tiếng Hàn",
+        badge: "Trung tâm Gia đình Gimje · Khảo sát Liên văn hóa",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "Khảo sát năng lực liên văn hóa dành cho người nhập cư kết hôn — Trung tâm Gia đình Gimje",
+        intro: "Bảng tự đánh giá do Trung tâm Gia đình Gimje thực hiện nhằm hỗ trợ người nhập cư kết hôn ổn định cuộc sống và kết nối ấm áp với gia đình, hàng xóm, cộng đồng.",
+        footer: "Trung tâm Gia đình Gimje · Hệ thống tự đánh giá năng lực liên văn hóa",
+        name: "Họ tên / Viết tắt",
+        origin: "Quốc gia xuất thân",
+        originOtherPlaceholder: "Vui lòng nhập tên quốc gia",
+        years: "Thời gian sống tại Hàn",
+        wave: "Phân loại khảo sát",
+        waveValue: "일반 진단",
+        progress: "Tiến độ trả lời",
+        qTitle: "Câu hỏi khảo sát (20 câu)",
+        scale: ["1. Hoàn toàn không đồng ý", "2. Không đồng ý", "3. Bình thường", "4. Đồng ý", "5. Hoàn toàn đồng ý"],
+        revTag: "Đảo điểm",
+        needTag: "Chưa trả lời",
+        jumpAlert: "Còn {rem} câu chưa trả lời ({ids}). Đã cuộn tới câu hỏi tiếp theo cần trả lời.",
+        calc: "Xem bảng kết quả",
+        reset: "Đặt lại",
+        resTitle: "Bảng kết quả đánh giá — Trung tâm Gia đình Gimje",
+        thArea: "Lĩnh vực (5 câu)",
+        thPts: "Tổng (/25)",
+        thMean: "TB (/5.0)",
+        thGrade: "Mức độ",
+        thDesc: "Diễn giải & Gợi ý",
+        tfSum: "Tổng cộng (20 câu)",
+        csv: "Lưu CSV",
+        print: "In / Lưu PDF",
+        syncSaved: "Đã ghi nhận kết quả lên bảng khảo sát của Trung tâm Gia đình Gimje.",
+        syncPending: "Chưa cấu hình liên kết Google Sheets.",
+        syncDoneAlready: "Kết quả này đã được gửi trước đó.",
+        grades: { high: "Cao", mid: "Trung bình", low: "Cần hỗ trợ" },
+        domains: {
+          openness: "1. Cởi mở & Tôn trọng",
+          engagement: "2. Giao lưu & Tham gia",
+          confidence: "3. Tự tin & Bình tĩnh",
+          coordination: "4. Điều hòa & Ngữ cảnh"
+        },
+        tips: {
+          openness: {
+            high: "Nhìn nhận cân bằng và cởi mở giữa văn hóa quê hương và văn hóa Hàn Quốc.",
+            mid: "Có sự tôn trọng cơ bản nhưng còn thận trọng với một số tập quán.",
+            low: "Dễ ưu tiên thói quen cũ, cần thêm không gian chia sẻ văn hóa gần gũi."
+          },
+          engagement: {
+            high: "Chủ động tham gia các hoạt động gia đình, hàng xóm và cộng đồng.",
+            mid: "Có quan tâm nhưng cân nhắc tùy hoàn cảnh trước khi tham gia.",
+            low: "Dễ ngại ngùng nơi đông người lạ, nên bắt đầu từ nhóm nhỏ thân thiện."
+          },
+          confidence: {
+            high: "Giữ bình tĩnh và trao đổi tốt dù gặp khác biệt ngôn ngữ hay văn hóa.",
+            mid: "Giao tiếp ổn khi quen thuộc nhưng dễ căng thẳng khi xảy ra hiểu lầm.",
+            low: "Dễ lúng túng khi giao tiếp, cần sự động viên và luyện tập diễn đạt đơn giản."
+          },
+          coordination: {
+            high: "Quan sát ngữ cảnh và chủ động trao đổi để hài hòa sự khác biệt.",
+            mid: "Cố gắng thấu hiểu nhưng đôi khi dễ vội kết luận hoặc né tránh khi mệt.",
+            low: "Dễ suy đoán hoặc khép lại cuộc trò chuyện, nên luyện câu hỏi xác nhận."
+          }
+        },
+        overall: {
+          high: "Khả năng tiếp nhận khác biệt và kết nối giao tiếp nhìn chung ở mức cao.",
+          mid: "Nền tảng thích nghi tốt, nên tập trung hỗ trợ thêm ở lĩnh vực điểm thấp hơn.",
+          low: "Còn nhiều áp lực trong môi trường mới, cần đồng hành và hỗ trợ từng bước."
+        },
+        noteTitle: "Tóm tắt kết quả",
+        strongLbl: "Lĩnh vực nổi bật",
+        weakLbl: "Lĩnh vực ưu tiên hỗ trợ"
+      },
+      tl: {
+        koSubLabel: "Ipakita ang orihinal na Korean",
+        badge: "Gimje Family Center · Intercultural Survey",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "Sarbey sa Intercultural Competence para sa mga Marriage Migrants — Gimje Family Center",
+        intro: "Self-assessment ng Gimje Family Center upang suportahan ang matatag na pamumuhay at maayos na pakikipag-ugnayan ng mga marriage migrants sa pamilya at komunidad.",
+        footer: "Gimje Family Center · Intercultural Competence Self-Assessment",
+        name: "Pangalan / Inisyal",
+        origin: "Bansang Pinagmulan",
+        originOtherPlaceholder: "Ilagay ang bansang pinagmulan",
+        years: "Tagal sa Korea",
+        wave: "Uri ng Sarbey",
+        waveValue: "일반 진단",
+        progress: "Progreso sa Pagsagot",
+        qTitle: "Mga Tanong (20 Aytem)",
+        scale: ["1. Lubos na hindi sumasang-ayon", "2. Hindi sumasang-ayon", "3. Katamtaman", "4. Sumasang-ayon", "5. Lubos na sumasang-ayon"],
+        revTag: "Reverse",
+        needTag: "Walang sagot",
+        jumpAlert: "May {rem} tanong pang hindi nasasagutan ({ids}). Inilipat ka sa susunod na walang sagot.",
+        calc: "Tingnan ang Resulta",
+        reset: "I-reset",
+        resTitle: "Resulta ng Pagsusuri — Gimje Family Center",
+        thArea: "Kategorya (5 aytem)",
+        thPts: "Puntos (/25)",
+        thMean: "Avg (/5.0)",
+        thGrade: "Antas",
+        thDesc: "Paliwanag at Gabay",
+        tfSum: "Kabuuan (20 aytem)",
+        csv: "I-save ang CSV",
+        print: "I-print / PDF",
+        syncSaved: "Naipadala na ang tugon sa sheet ng Gimje Family Center.",
+        syncPending: "Hindi pa nakakonekta sa Google Sheets.",
+        syncDoneAlready: "Naipadala na ang sagot na ito.",
+        grades: { high: "Mataas", mid: "Katamtaman", low: "Kailangan ng Suporta" },
+        domains: {
+          openness: "1. Pagiging Bukas at Paggalang",
+          engagement: "2. Pakikilahok at Pakikipagkapwa",
+          confidence: "3. Kumpiyansa sa Komunikasyon",
+          coordination: "4. Konteksto at Pag-aayos"
+        },
+        tips: {
+          openness: {
+            high: "Balanse at bukas na tinatanggap ang pagkakaiba ng sariling kultura at kulturang Koreano.",
+            mid: "May pangunahing paggalang ngunit maingat sa ilang nakaugaliang pagkakaiba.",
+            low: "Mas pinipaboran ang nakasanayan; makatutulong ang ligtas na palitan ng kultura."
+          },
+          engagement: {
+            high: "Aktibong nakikilahok sa pamilya, kapitbahay, at mga gawain sa komunidad.",
+            mid: "May interes ngunit pinag-iisipan muna ang sitwasyon bago sumali.",
+            low: "Madaling mahiya sa bagong grupo; inirerekomenda ang maliliit na pagtitipon."
+          },
+          confidence: {
+            high: "Kalmado at nagpapatuloy sa pakikipag-usap kahit may hadlang sa wika.",
+            mid: "Komportable sa pamilyar na sitwasyon ngunit kinakabahan kapag may hindi pagkakaunawaan.",
+            low: "Madaling mataranta sa usapan; makatutulong ang suporta at simpleng pagsasanay."
+          },
+          coordination: {
+            high: "Sinusuri ang konteksto upang maayos na mapagkasundo ang pagkakaiba.",
+            mid: "Sinisikap umunawa ngunit minsan ay nagmamadaling humusga o umiiwas kapag pagod.",
+            low: "Madaling maghinala o tumigil sa usapan; mabisa ang pagsasanay sa pagtatanong."
+          }
+        },
+        overall: {
+          high: "Mataas ang kakayahang tanggapin ang pagkakaiba at makipag-ugnayan.",
+          mid: "May magandang pundasyon ng pakikibagay; palakasin ang mas mababang bahagi.",
+          low: "Nakakaramdam pa ng bigat sa bagong kapaligiran; kailangan ng unti-unting gabay."
+        },
+        noteTitle: "Buod ng Resulta",
+        strongLbl: "Pinakamalakas",
+        weakLbl: "Prayoridad na Suporta"
+      },
+      zh: {
+        koSubLabel: "同时显示韩语原文",
+        badge: "金堤市家庭中心 · 跨文化能力调查",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "金堤市家庭中心 结婚移民者跨文化能力调查",
+        intro: "由金堤市家庭中心开展的自评问卷，旨在支持结婚移民者在韩国稳定定居，并与家人、邻里及社区建立温暖沟通。",
+        footer: "金堤市家庭中心 · 结婚移民者跨文化能力自评系统",
+        name: "姓名 / 缩写",
+        origin: "来源国家",
+        originOtherPlaceholder: "请输入您的来源国家",
+        years: "在韩居住年限",
+        wave: "调查类别",
+        waveValue: "일반 진단",
+        progress: "作答进度",
+        qTitle: "问卷题目（共20题）",
+        scale: ["1. 非常不同意", "2. 不同意", "3. 一般", "4. 同意", "5. 非常同意"],
+        revTag: "反向计分",
+        needTag: "未作答",
+        jumpAlert: "还有 {rem} 道题未作答（{ids}），已为您定位到未作答题目；再次点击可依次跳转至下一题。",
+        calc: "查看结果表",
+        reset: "重置",
+        resTitle: "金堤市家庭中心 跨文化能力结果表",
+        thArea: "维度（各5题）",
+        thPts: "得分（/25）",
+        thMean: "均分（/5.0）",
+        thGrade: "水平",
+        thDesc: "解读与建议",
+        tfSum: "总计（20题）",
+        csv: "保存 CSV",
+        print: "打印 / 保存 PDF",
+        syncSaved: "作答数据已记录至金堤市家庭中心调查表格。",
+        syncPending: "尚未配置 Google 表格同步链接。",
+        syncDoneAlready: "当前作答已记录，如需重新提交请先点击重置。",
+        grades: { high: "较高", mid: "中等", low: "需加强" },
+        domains: {
+          openness: "1. 文化开放与尊重",
+          engagement: "2. 交流与参与意愿",
+          confidence: "3. 沟通自信与从容",
+          coordination: "4. 语境理解与协调"
+        },
+        tips: {
+          openness: {
+            high: "能够均衡、开放地接纳母国与韩国文化的差异。",
+            mid: "具备基本尊重态度，但在部分生活习俗上较为谨慎。",
+            low: "倾向优先沿用熟悉习惯，建议增加轻松分享彼此日常文化的机会。"
+          },
+          engagement: {
+            high: "积极参与家庭、邻里及社区活动，人际交往意愿强。",
+            mid: "有一定兴趣，但会根据场合与氛围谨慎决定是否参与。",
+            low: "在陌生聚会中容易退缩，建议从小型或有同伴陪同的活动开始。"
+          },
+          confidence: {
+            high: "即使面对语言或文化差异，也能保持镇定并持续沟通。",
+            mid: "在熟悉环境中沟通顺畅，但遇到误解时容易紧张。",
+            low: "沟通时容易慌张或退缩，心理安全感与简单表达练习会很有帮助。"
+          },
+          coordination: {
+            high: "善于观察言行语境，能够以尊重差异为基础平和协调。",
+            mid: "努力理解差异，但疲惫时容易主观臆断或回避。",
+            low: "遇到误解时容易猜测或中断对话，练习确认事实的提问会很有效。"
+          }
+        },
+        overall: {
+          high: "整体上具备较强的文化差异接纳力与跨文化沟通协调能力。",
+          mid: "适应基础较好，针对相对较低的维度提供支持会更有成效。",
+          low: "在陌生环境与沟通过程中压力较大，建议循序渐进地交流与支持。"
+        },
+        noteTitle: "结果摘要",
+        strongLbl: "优势维度",
+        weakLbl: "优先支持维度"
+      },
+      km: {
+        koSubLabel: "បង្ហាញអត្ថបទដើមកូរ៉េផងដែរ",
+        badge: "មជ្ឈមណ្ឌលគ្រួសារគីមជេ · ការស្ទង់មតិអន្តរវប្បធម៌",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "ការស្ទង់មតិសមត្ថភាពអន្តរវប្បធម៌សម្រាប់ជនអន្តោប្រវេសន៍រៀបការ — មជ្ឈមណ្ឌលគ្រួសារគីមជេ",
+        intro: "កម្រងវាយតម្លៃដោយខ្លួនឯងរបស់មជ្ឈមណ្ឌលគ្រួសារគីមជេ ដើម្បីគាំទ្រការរស់នៅប្រកបដោយស្ថិរភាព និងទំនាក់ទំនងកក់ក្តៅក្នុងគ្រួសារ និងសហគមន៍។",
+        footer: "មជ្ឈមណ្ឌលគ្រួសារគីមជេ · ប្រព័ន្ធវាយតម្លៃសមត្ថភាពអន្តរវប្បធម៌",
+        name: "ឈ្មោះ / អក្សរកាត់",
+        origin: "ប្រទេសកំណើត",
+        originOtherPlaceholder: "សូមបញ្ចូលឈ្មោះប្រទេសកំណើត",
+        years: "រយៈពេលរស់នៅកូរ៉េ",
+        wave: "ប្រភេទស្ទង់មតិ",
+        waveValue: "일반 진단",
+        progress: "វឌ្ឍនភាពនៃការឆ្លើយ",
+        qTitle: "សំណួរស្ទង់មតិ (២០ សំណួរ)",
+        scale: ["1. មិនយល់ស្របទាល់តែសោះ", "2. មិនយល់ស្រប", "3. ធម្មតា", "4. យល់ស្រប", "5. យល់ស្របទាំងស្រុង"],
+        revTag: "ពិន្ទុបញ្ច្រាស",
+        needTag: "មិនទាន់ឆ្លើយ",
+        jumpAlert: "នៅសល់សំណួរ {rem} ដែលមិនទាន់ឆ្លើយ ({ids})។ បាននាំទៅកាន់សំណួរមិនទាន់ឆ្លើយបន្ទាប់។",
+        calc: "មើលតារាងលទ្ធផល",
+        reset: "កំណត់ឡើងវិញ",
+        resTitle: "តារាងលទ្ធផល — មជ្ឈមណ្ឌលគ្រួសារគីមជេ",
+        thArea: "ផ្នែក (៥ សំណួរ)",
+        thPts: "សរុប (/២៥)",
+        thMean: "មធ្យម (/៥.០)",
+        thGrade: "កម្រិត",
+        thDesc: "ការបកស្រាយ និងណែនាំ",
+        tfSum: "ពិន្ទុសរុប (២០ សំណួរ)",
+        csv: "រក្សាទុក CSV",
+        print: "បោះពុម្ព / PDF",
+        syncSaved: "បានរក្សាទុកទៅកាន់តារាងស្ទង់មតិរបស់មជ្ឈមណ្ឌលគ្រួសារគីមជេ។",
+        syncPending: "មិនទាន់បានភ្ជាប់ Google Sheets នៅឡើយទេ។",
+        syncDoneAlready: "ចម្លើយនេះត្រូវបានកត់ត្រារួចហើយ។",
+        grades: { high: "ខ្ពស់", mid: "មធ្យម", low: "ត្រូវការគាំទ្រ" },
+        domains: {
+          openness: "1. ភាពបើកចំហ និងគោរព",
+          engagement: "2. ឆន្ទៈទំនាក់ទំនង និងចូលរួម",
+          confidence: "3. ទំនុកចិត្ត និងភាពស្ងប់ស្ងាត់",
+          coordination: "4. បរិបទ និងការសម្របសម្រួល"
+        },
+        tips: {
+          openness: {
+            high: "ទទួលស្គាល់ភាពខុសគ្នារវាងវប្បធម៌កំណើត និងកូរ៉េដោយបើកចំហ និងមានតុល្យភាព។",
+            mid: "មានការគោរពជាមូលដ្ឋាន ប៉ុន្តែនៅប្រុងប្រយ័ត្នចំពោះទំនៀមទម្លាប់ខ្លះ។",
+            low: "ងាយផ្តល់អាទិភាពលើទម្លាប់ចាស់ គួរមានឱកាសចែករំលែកវប្បធម៌គ្នាទៅវិញទៅមក។"
+          },
+          engagement: {
+            high: "ចូលរួមយ៉ាងសកម្មជាមួយគ្រួសារ អ្នកជិតខាង និងសកម្មភាពសហគមន៍។",
+            mid: "មានចំណាប់អារម្មណ៍ ប៉ុន្តែពិចារណាតាមស្ថានភាពមុននឹងចូលរួម។",
+            low: "ងាយមានអារម្មណ៍ខ្មាសអៀនក្នុងក្រុមថ្មី គួរចាប់ផ្តើមពីក្រុមតូចៗដែលកក់ក្តៅ។"
+          },
+          confidence: {
+            high: "រក្សាភាពស្ងប់ស្ងាត់ និងសន្ទនាបន្តបាន ទោះបីមានភាពខុសគ្នាផ្នែកភាសាក៏ដោយ។",
+            mid: "សន្ទនាបានល្អក្នុងស្ថានភាពធ្លាប់ស្គាល់ ប៉ុន្តែអាចតានតឹងពេលមានការយល់ច្រឡំ។",
+            low: "ងាយភ័យស្លន់ស្លោពេលនិយាយ ត្រូវការការលើកទឹកចិត្ត និងហ្វឹកហាត់ឃ្លាងាយៗ។"
+          },
+          coordination: {
+            high: "សង្កេតទឹកមុខ និងបរិបទ ដើម្បីសម្របសម្រួលភាពខុសគ្នាដោយសន្តិវិធី។",
+            mid: "ព្យាយាមយល់ ប៉ុន្តែពេលហត់នឿយអាចឆាប់សន្និដ្ឋាន ឬគេចវេះ។",
+            low: "ងាយទាយទុកមុន ឬបិទការសន្ទនា គួរហ្វឹកហាត់សួរបញ្ជាក់ការពិត។"
+          }
+        },
+        overall: {
+          high: "សមត្ថភាពទទួលយកភាពខុសគ្នា និងការទំនាក់ទំនងស្ថិតក្នុងកម្រិតខ្ពស់។",
+          mid: "មានមូលដ្ឋានសម្របខ្លួនល្អ គួរផ្តល់ការគាំទ្របន្ថែមលើផ្នែកដែលមានពិន្ទុទាប។",
+          low: "នៅមានសម្ពាធក្នុងបរិយាកាសថ្មី ត្រូវការការគាំទ្រជាជំហានៗ និងកម្លាំងចិត្ត។"
+        },
+        noteTitle: "សេចក្តីសង្ខេប",
+        strongLbl: "ផ្នែកខ្លាំង",
+        weakLbl: "ផ្នែកត្រូវគាំទ្របន្ថែម"
+      },
+      ja: {
+        koSubLabel: "韓国語原文を併記する",
+        badge: "金堤市家族センター · 異文化理解調査",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "金堤市家族センター 結婚移住者向け 異文化理解調査",
+        intro: "金堤市家族センターが結婚移住者の皆さまの安定した地域定着と、家族・近隣・地域社会との温かな対話を支援するために実施する自己診断です。",
+        footer: "金堤市家族センター · 結婚移住者 異文化理解自己診断",
+        name: "氏名 / イニシャル",
+        origin: "出身国",
+        originOtherPlaceholder: "出身国名を入力してください",
+        years: "韓国滞在期間",
+        wave: "調査区分",
+        waveValue: "일반 진단",
+        progress: "回答進捗",
+        qTitle: "質問項目（全20問）",
+        scale: ["1. 全くそう思わない", "2. そう思わない", "3. どちらともいえない", "4. そう思う", "5. 非常にそう思う"],
+        revTag: "逆転項目",
+        needTag: "未回答",
+        jumpAlert: "未回答の質問が{rem}件あります（{ids}）。該当の質問へ移動しました。もう一度押すと次の未回答へ進みます。",
+        calc: "結果表を見る",
+        reset: "リセット",
+        resTitle: "診断結果表 — 金堤市家族センター",
+        thArea: "領域（各5問）",
+        thPts: "合計（/25）",
+        thMean: "平均（/5.0）",
+        thGrade: "水準",
+        thDesc: "解釈とポイント",
+        tfSum: "総合計（20問）",
+        csv: "CSV保存",
+        print: "印刷 / PDF保存",
+        syncSaved: "金堤市家族センターの調査シートに回答が記録されました。",
+        syncPending: "Google スプレッドシート連携は未設定です。",
+        syncDoneAlready: "この回答はすでに送信済みです。",
+        grades: { high: "高い", mid: "普通", low: "要サポート" },
+        domains: {
+          openness: "1. 文化的開放・尊重",
+          engagement: "2. 交流・参加意欲",
+          confidence: "3. 対話の自信・余裕",
+          coordination: "4. 文脈理解・違いの調整"
+        },
+        tips: {
+          openness: {
+            high: "母国の文化と韓国の文化の違いをバランスよく認め、開かれた姿勢を示しています。",
+            mid: "基本的な尊重の姿勢はありますが、一部の習慣には慎重な傾向があります。",
+            low: "慣れ親しんだ基準を優先しやすいため、日常文化を分かち合う場があると役立ちます。"
+          },
+          engagement: {
+            high: "家族・近隣・地域の集まりや活動に積極的に関わろうとする意欲が高いです。",
+            mid: "関心はありますが、状況や雰囲気を見て参加を慎重に決める傾向があります。",
+            low: "初対面や大人数の場では緊張しやすいため、少人数や同行での参加がおすすめです。"
+          },
+          confidence: {
+            high: "言葉や文化の違いによる戸惑いがあっても、比較的落ち着いて対話できます。",
+            mid: "慣れた場面では話しやすいですが、誤解が生じると緊張することがあります。",
+            low: "対話中に慌てたり萎縮したりしやすいため、安心できる場と短い表現練習が効果的です。"
+          },
+          coordination: {
+            high: "表情や文脈に目を配り、「違い」を前提に落ち着いて調整・対話できます。",
+            mid: "理解しようと努めますが、疲れがたまると決めつけや回避が出ることがあります。",
+            low: "誤解の場面で推測したり話を閉じたりしやすいため、事実確認の質問練習が有効です。"
+          }
+        },
+        overall: {
+          high: "文化的な違いを受け止め、交流と対話を続ける力が全体的に高い状態です。",
+          mid: "適応の土台ができており、比較的低い領域を中心に支援すると効果的です。",
+          low: "新しい環境や対話で負担を感じやすいため、段階的な交流と心理的支援が望まれます。"
+        },
+        noteTitle: "診断サマリー",
+        strongLbl: "強みとなる領域",
+        weakLbl: "優先支援領域"
+      },
+      mn: {
+        koSubLabel: "Солонгос эхийг хамт харах",
+        badge: "Кимжэ Гэр бүлийн төв · Соёл хоорондын судалгаа",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "Кимжэ Гэр бүлийн төв — Гэрлэлтийн цагаачдын соёл хоорондын судалгаа",
+        intro: "Гэрлэлтийн цагаачдын орон нутагт тогтвор суурьших, гэр бүл болон хөршүүдтэйгээ эвсэг харилцахад дэмжлэг үзүүлэх зорилготой өөрийн үнэлгээний судалгаа юм.",
+        footer: "Кимжэ Гэр бүлийн төв · Соёл хоорондын чадварын үнэлгээ",
+        name: "Нэр / Товчилсон нэр",
+        origin: "Гарал үүслийн улс",
+        originOtherPlaceholder: "Гарал үүслийн улсаа бичнэ үү",
+        years: "Солонгост амьдарсан хугацаа",
+        wave: "Судалгааны төрөл",
+        waveValue: "일반 진단",
+        progress: "Хариултын явц",
+        qTitle: "Судалгааны асуултууд (20 асуулт)",
+        scale: ["1. Огт санал нийлэхгүй", "2. Санал нийлэхгүй", "3. Дунд зэрэг", "4. Санал нийлнэ", "5. Маш их санал нийлнэ"],
+        revTag: "Урвуу оноо",
+        needTag: "Хариулаагүй",
+        jumpAlert: "Хариулаагүй {rem} асуулт байна ({ids}). Дараагийн хариулаагүй асуулт руу шилжлээ.",
+        calc: "Үр дүн харах",
+        reset: "Цэвэрлэх",
+        resTitle: "Үнэлгээний хүснэгт — Кимжэ Гэр бүлийн төв",
+        thArea: "Чиглэл (5 асуулт)",
+        thPts: "Нийт (/25)",
+        thMean: "Дундаж (/5.0)",
+        thGrade: "Түвшин",
+        thDesc: "Тайлбар ба зөвлөмж",
+        tfSum: "Нийт дүн (20 асуулт)",
+        csv: "CSV хадгалах",
+        print: "Хэвлэх / PDF",
+        syncSaved: "Кимжэ Гэр бүлийн төвийн судалгааны хүснэгтэд хадгалагдлаа.",
+        syncPending: "Google Sheets холбоос тохируулаагүй байна.",
+        syncDoneAlready: "Энэ хариулт аль хэдийн илгээгдсэн байна.",
+        grades: { high: "Өндөр", mid: "Дунд", low: "Дэмжлэг шаардлагатай" },
+        domains: {
+          openness: "1. Соёлын нээлттэй байдал",
+          engagement: "2. Харилцаа ба оролцоо",
+          confidence: "3. Харилцааны итгэл",
+          coordination: "4. Нөхцөл ба ялгааг зохицуулах"
+        },
+        tips: {
+          openness: {
+            high: "Төрөлх соёл болон Солонгосын соёлын ялгааг тэнцвэртэй, нээлттэй хүлээн авдаг.",
+            mid: "Суурь хүндэтгэлтэй ч зарим зан заншилд болгоомжтой ханддаг.",
+            low: "Дассан хэв маягаа илүүд үзэх хандлагатай тул харилцан соёлоо хуваалцах орчин хэрэгтэй."
+          },
+          engagement: {
+            high: "Гэр бүл, хөршүүд болон олон нийтийн арга хэмжээнд идэвхтэй оролцдог.",
+            mid: "Сонирхолтой ч нөхцөл байдлыг харгалзан оролцох эсэхээ шийддэг.",
+            low: "Танихгүй хүмүүс дунд биеэ барих хандлагатай тул жижиг бүлгээс эхлэх нь зүйтэй."
+          },
+          confidence: {
+            high: "Хэл болон соёлын ялгаанаас үүдэх сандарлыг тайван даван туулж харилцдаг.",
+            mid: "Танил орчинд чөлөөтэй харилцдаг ч үл ойлголцол гарахад түгшиж болно.",
+            low: "Ярилцах үед сандрах хандлагатай тул аюулгүй уур амьсгал, энгийн үг хэллэг тустай."
+          },
+          coordination: {
+            high: "Үг ярианы цаад нөхцөлийг анзаарч, ялгааг хүндэтгэн тайван зохицуулдаг.",
+            mid: "Ойлгохыг хичээдэг ч ядарсан үедээ дүгнэх эсвэл зайлсхийх талтай.",
+            low: "Үл ойлголцлын үед таамаглах эсвэл яриаг хаах хандлагатай тул лавлаж асуух нь үр дүнтэй."
+          }
+        },
+        overall: {
+          high: "Соёлын ялгааг хүлээн авч харилцаа холбоо тогтоох чадвар ерөнхийдөө өндөр байна.",
+          mid: "Дасан зохицох суурь сайн бүрдсэн бөгөөд доогуур чиглэлд дэмжлэг үзүүлэх нь үр дүнтэй.",
+          low: "Шинэ орчин, харилцаанд ачаалал их мэдэрдэг тул үе шаттай дэмжлэг шаардлагатай."
+        },
+        noteTitle: "Ерөнхий дүгнэлт",
+        strongLbl: "Давуу тал",
+        weakLbl: "Дэмжлэг үзүүлэх чиглэл"
+      },
+      lo: {
+        koSubLabel: "ສະແດງພາສາເກົາຫຼີຕົ້ນສະບັບຄຽງຄູ່",
+        badge: "ສູນຄອບຄົວກິມເຈ · ການສຳຫຼວດຂ້າມວັດທະນະທຳ",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "ສູນຄອບຄົວກິມເຈ — ແບບສຳຫຼວດຄວາມສາມາດຂ້າມວັດທະນະທຳສຳລັບຜູ້ຍ້າຍຖິ່ນແຕ່ງງານ",
+        intro: "ແບບປະເມີນຕົນເອງໂດຍສູນຄອບຄົວກິມເຈ ເພື່ອສະໜັບສະໜູນການຕັ້ງຖິ່ນຖານທີ່ໝັ້ນຄົງ ແລະ ການສື່ສານທີ່ອົບອຸ່ນກັບຄອບຄົວ ແລະ ຊຸມຊົນ.",
+        footer: "ສູນຄອບຄົວກິມເຈ · ລະບົບປະເມີນຄວາມສາມາດຂ້າມວັດທະນະທຳ",
+        name: "ຊື່ / ຕົວຫຍໍ້",
+        origin: "ປະເທດຕົ້ນກຳເນີດ",
+        originOtherPlaceholder: "ກະລຸນາພິມຊື່ປະເທດຕົ້ນກຳເນີດ",
+        years: "ໄລຍະເວລາອາໄສຢູ່ເກົາຫຼີ",
+        wave: "ປະເພດການສຳຫຼວດ",
+        waveValue: "일반 진단",
+        progress: "ຄວາມຄືບໜ້າການຕອບ",
+        qTitle: "ຄຳຖາມສຳຫຼວດ (20 ຂໍ້)",
+        scale: ["1. ບໍ່ເຫັນດີເລີຍ", "2. ບໍ່ເຫັນດີ", "3. ປານກາງ", "4. ເຫັນດີ", "5. ເຫັນດີຢ່າງຍິ່ງ"],
+        revTag: "ປີ້ນຄະແນນ",
+        needTag: "ຍັງບໍ່ຕອບ",
+        jumpAlert: "ຍັງມີ {rem} ຂໍ້ທີ່ບໍ່ທັນໄດ້ຕອບ ({ids}). ໄດ້ເລື່ອນໄປຫາຄຳຖາມທີ່ຍັງບໍ່ຕອບແລ້ວ.",
+        calc: "ເບິ່ງຕາຕະລາງຜົນ",
+        reset: "ລ້າງຂໍ້ມູນ",
+        resTitle: "ຕາຕະລາງຜົນ — ສູນຄອບຄົວກິມເຈ",
+        thArea: "ດ້ານ (5 ຂໍ້)",
+        thPts: "ລວມ (/25)",
+        thMean: "ສະເລ່ຍ (/5.0)",
+        thGrade: "ລະດັບ",
+        thDesc: "ການຕີຄວາມ ແລະ ຄຳແນະນຳ",
+        tfSum: "ຄະແນນລວມທັງໝົດ (20 ຂໍ້)",
+        csv: "ບັນທຶກ CSV",
+        print: "ພິມ / PDF",
+        syncSaved: "ບັນທຶກຂໍ້ມູນລົງຕາຕະລາງຂອງສູນຄອບຄົວກິມເຈແລ້ວ.",
+        syncPending: "ຍັງບໍ່ໄດ້ຕັ້ງຄ່າການເຊື່ອມຕໍ່ Google Sheets.",
+        syncDoneAlready: "ຄຳຕອບນີ້ຖືກສົ່ງໄປແລ້ວ.",
+        grades: { high: "ສູງ", mid: "ປານກາງ", low: "ຄວນສະໜັບສະໜູນ" },
+        domains: {
+          openness: "1. ການເປີດໃຈ ແລະ ເຄົາລົບ",
+          engagement: "2. ການພົບປະ ແລະ ມີສ່ວນຮ່ວມ",
+          confidence: "3. ຄວາມໝັ້ນໃຈໃນການສື່ສານ",
+          coordination: "4. ສະພາບການ ແລະ ການປັບຕົວ"
+        },
+        tips: {
+          openness: {
+            high: "ຍອມຮັບຄວາມແຕກຕ່າງລະຫວ່າງວັດທະນະທຳບ້ານເກີດ ແລະ ເກົາຫຼີຢ່າງສົມດຸນ ແລະ ເປີດກວ້າງ.",
+            mid: "ມີຄວາມເຄົາລົບພື້ນຖານ ແຕ່ຍັງລະມັດລະວັງໃນບາງຮີດຄອງ.",
+            low: "ມັກຍຶດຖືຄວາມຄຸ້ນເຄີຍເດີມ ຄວນມີໂອກາດແລກປ່ຽນວັດທະນະທຳກັນ."
+          },
+          engagement: {
+            high: "ເຂົ້າຮ່ວມກິດຈະກຳຄອບຄົວ ເພື່ອນບ້ານ ແລະ ຊຸມຊົນຢ່າງຫ້າວຫັນ.",
+            mid: "ມີຄວາມສົນໃຈ ແຕ່ພິຈາລະນາຕາມສະຖານະການກ່ອນເຂົ້າຮ່ວມ.",
+            low: "ອາດປະໝ່າໃນກຸ່ມຄົນແປກໜ້າ ຄວນເລີ່ມຈາກກຸ່ມນ້ອຍໆທີ່ອົບອຸ່ນ."
+          },
+          confidence: {
+            high: "ຮັກສາຄວາມສະຫງົບ ແລະ ສື່ສານໄດ້ດີເຖິງແມ່ນຈະມີຄວາມແຕກຕ່າງດ້ານພາສາ.",
+            mid: "ສື່ສານໄດ້ດີໃນບ່ອນທີ່ຄຸ້ນເຄີຍ ແຕ່ອາດກັງວົນເມື່ອເກີດຄວາມເຂົ້າໃຈຜິດ.",
+            low: "ຕື່ນເຕັ້ນ ຫຼື ປະໝ່າງ່າຍເວລາສົນທະນາ ຄວນມີກຳລັງໃຈ ແລະ ຝຶກປະໂຫຍກສັ້ນໆ."
+          },
+          coordination: {
+            high: "ສັງເກດສີໜ້າ ແລະ ສະພາບການ ເພື່ອປັບຕົວ ແລະ ຫາທາງອອກຮ່ວມກັນ.",
+            mid: "ພະຍາຍາມເຂົ້າໃຈ ແຕ່ເມື່ອເມື່ອຍອາດດ່ວນສະຫຼຸບ ຫຼື ຫຼີກລ່ຽງ.",
+            low: "ມັກຄາດເດົາ ຫຼື ຢຸດສົນທະນາເມື່ອຂັດແຍ້ງ ຄວນຝຶກຖາມເພື່ອກວດສອບຄວາມຈິງ."
+          }
+        },
+        overall: {
+          high: "ຄວາມສາມາດໃນການຍອມຮັບຄວາມແຕກຕ່າງ ແລະ ສື່ສານຢູ່ໃນລະດັບສູງ.",
+          mid: "ມີພື້ນຖານການປັບຕົວທີ່ດີ ຄວນເສີມການສະໜັບສະໜູນໃນດ້ານທີ່ຄະແນນຕ່ຳກວ່າ.",
+          low: "ຍັງຮູ້ສຶກກົດດັນໃນສະພາບແວດລ້ອມໃໝ່ ຄວນໄດ້ຮັບການຊ່ວຍເຫຼືອເປັນຂັ້ນຕອນ."
+        },
+        noteTitle: "ສະຫຼຸບຜົນການປະເມີນ",
+        strongLbl: "ດ້ານທີ່ໂດດເດັ່ນ",
+        weakLbl: "ດ້ານທີ່ຄວນສະໜັບສະໜູນ"
+      },
+      ru: {
+        koSubLabel: "Показать оригинал на корейском",
+        badge: "Семейный центр Кимчэ · Межкультурный опрос",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        title: "Семейный центр Кимчэ — Опросник межкультурной компетентности брачных мигрантов",
+        intro: "Опрос самооценки Семейного центра Кимчэ для поддержки комфортной адаптации и тёплого диалога в семье, соседстве и местном сообществе.",
+        footer: "Семейный центр Кимчэ · Система самооценки межкультурной компетентности",
+        name: "Имя / Инициалы",
+        origin: "Страна происхождения",
+        originOtherPlaceholder: "Введите страну происхождения",
+        years: "Срок жизни в Корее",
+        wave: "Тип опроса",
+        waveValue: "일반 진단",
+        progress: "Прогресс ответов",
+        qTitle: "Вопросы анкеты (20 пунктов)",
+        scale: ["1. Совершенно не согласен(а)", "2. Не согласен(а)", "3. Нейтрально", "4. Согласен(а)", "5. Полностью согласен(а)"],
+        revTag: "Обратный балл",
+        needTag: "Без ответа",
+        jumpAlert: "Осталось {rem} неотвеченных вопросов ({ids}). Переход к следующему вопросу.",
+        calc: "Показать результат",
+        reset: "Сбросить",
+        resTitle: "Результаты оценки — Семейный центр Кимчэ",
+        thArea: "Направление (5 вопр.)",
+        thPts: "Сумма (/25)",
+        thMean: "Среднее (/5.0)",
+        thGrade: "Уровень",
+        thDesc: "Пояснение и рекомендации",
+        tfSum: "Общий итог (20 вопр.)",
+        csv: "Сохранить CSV",
+        print: "Печать / PDF",
+        syncSaved: "Ответ сохранён в таблице опроса Семейного центра Кимчэ.",
+        syncPending: "Ссылка на Google Таблицы ещё не указана.",
+        syncDoneAlready: "Этот ответ уже был отправлен.",
+        grades: { high: "Высокий", mid: "Средний", low: "Нужна поддержка" },
+        domains: {
+          openness: "1. Открытость и уважение",
+          engagement: "2. Вовлечённость и общение",
+          confidence: "3. Уверенность в диалоге",
+          coordination: "4. Контекст и согласование"
+        },
+        tips: {
+          openness: {
+            high: "Балансирует и открыто принимает различия между родной и корейской культурой.",
+            mid: "Проявляет базовое уважение, но осторожен(на) в отдельных бытовых обычаях.",
+            low: "Чаще опирается на привычное; полезны спокойные встречи для обмена культурой."
+          },
+          engagement: {
+            high: "Активно участвует в жизни семьи, соседей и местных сообществ.",
+            mid: "Проявляет интерес, но решает об участии в зависимости от обстановки.",
+            low: "Может стесняться в новой компании; лучше начинать с небольших групп."
+          },
+          confidence: {
+            high: "Сохраняет спокойствие и продолжает общение несмотря на языковые различия.",
+            mid: "Легко общается в знакомой среде, но может волноваться при недопонимании.",
+            low: "Легко теряется в разговоре; помогают поддержка и практика простых фраз."
+          },
+          coordination: {
+            high: "Учитывает контекст и спокойно согласовывает решения с уважением к различиям.",
+            mid: "Старается понять, но при усталости может поспешить с выводами или замкнуться.",
+            low: "В спорах склонен(на) додумывать или прерывать диалог; полезны уточняющие вопросы."
+          }
+        },
+        overall: {
+          high: "Способность принимать различия и выстраивать межкультурный диалог в целом высокая.",
+          mid: "Основа адаптации сформирована; целевая поддержка слабых сторон даст хороший эффект.",
+          low: "В новой среде ощущается заметное напряжение; нужна поэтапная поддержка."
+        },
+        noteTitle: "Краткий итог",
+        strongLbl: "Сильная сторона",
+        weakLbl: "Зона поддержки"
+      }
+    };
+
+    const ITEMS = [
+      {
+        id: 1, area: "openness", rev: false,
+        q: {
+          ko: "나는 한국 문화와 내 고향 문화의 차이를 자연스럽게 인정한다.",
+          vi: "Tôi công nhận một cách tự nhiên sự khác biệt giữa văn hóa Hàn Quốc và văn hóa quê hương tôi.",
+          tl: "Natural kong tinatanggap ang pagkakaiba ng kulturang Koreano at ng kultura sa aking bayan.",
+          zh: "我自然地承认韩国文化与我家乡文化之间的差异。",
+          km: "ខ្ញុំទទួលស្គាល់ដោយធម្មជាតិនូវភាពខុសគ្នារវាងវប្បធម៌កូរ៉េ និងវប្បធម៌ស្រុកកំណើតរបស់ខ្ញុំ។",
+          ja: "韓国の文化と出身国の文化の違いを自然に認めることができる。",
+          mn: "Би Солонгосын соёл болон төрөлх нутгийнхаа соёлын ялгааг байгалийн жамаар хүлээн зөвшөөрдөг.",
+          lo: "ຂ້ອຍຍອມຮັບຄວາມແຕກຕ່າງລະຫວ່າງວັດທະນະທຳເກົາຫຼີ ແລະ ວັດທະນະທຳບ້ານເກີດຂອງຂ້ອຍຢ່າງເປັນທຳມະຊາດ.",
+          ru: "Я естественно признаю различия между культурой Кореи и культурой моей родины."
+        }
+      },
+      {
+        id: 2, area: "openness", rev: false,
+        q: {
+          ko: "나는 한국 사회의 생활 방식이나 관습을 편견 없이 알아가려 한다.",
+          vi: "Tôi cố gắng tìm hiểu lối sống và phong tục của xã hội Hàn Quốc một cách không định kiến.",
+          tl: "Sinisikap kong unawain ang pamumuhay at kaugalian sa lipunang Koreano nang walang panghuhusga.",
+          zh: "我努力不带偏见地了解韩国社会的生活方式和习俗。",
+          km: "ខ្ញុំព្យាយាមស្វែងយល់ពីរបៀបរស់នៅ និងទំនៀមទម្លាប់នៃសង្គមកូរ៉េដោយគ្មានការរើសអើង។",
+          ja: "韓国社会の生活様式や習慣を偏見なく知ろうとしている。",
+          mn: "Би Солонгосын нийгмийн амьдралын хэв маяг, зан заншлыг ялгаварлан гадуурхалгүй танин мэдэхийг хичээдэг.",
+          lo: "ຂ້ອຍພະຍາຍາມຮຽນຮູ້ວິຖີຊີວິດ ແລະ ຮີດຄອງປະເພນີຂອງສັງຄົມເກົາຫຼີໂດຍບໍ່ມີອະຄະຕິ.",
+          ru: "Я стараюсь без предвзятости узнавать образ жизни и обычаи корейского общества."
+        }
+      },
+      {
+        id: 3, area: "openness", rev: false,
+        q: {
+          ko: "나는 나와 생각이 다른 사람이라도 그 사람의 배경을 존중하려 한다.",
+          vi: "Dù người khác có suy nghĩ khác với tôi, tôi vẫn cố gắng tôn trọng hoàn cảnh và nền tảng của họ.",
+          tl: "Kahit iba ang pananaw ng ibang tao sa akin, sinisikap kong igalang ang kanilang pinagmulan.",
+          zh: "即使别人与我想法不同，我也努力尊重对方的背景。",
+          km: "ទោះបីអ្នកដទៃមានគំនិតខុសពីខ្ញុំក៏ដោយ ក៏ខ្ញុំព្យាយាមគោរពប្រវត្តិរបស់ពួកគេដែរ។",
+          ja: "自分と考え方が違う人でも、その人の背景を尊重しようとしている。",
+          mn: "Надтай өөр бодолтой хүний ч гарал үүсэл, нөхцөл байдлыг хүндэтгэхийг хичээдэг.",
+          lo: "ເຖິງແມ່ນຄົນອື່ນຈະມີຄວາມຄິດຕ່າງຈາກຂ້ອຍ ຂ້ອຍກໍພະຍາຍາມເຄົາລົບພື້ນຖານຂອງເຂົາ.",
+          ru: "Даже если у человека иные взгляды, я стараюсь уважать его жизненный опыт и фон."
+        }
+      },
+      {
+        id: 4, area: "openness", rev: true,
+        q: {
+          ko: "나는 내 고향의 방식만이 가장 옳다고 생각한다.",
+          vi: "Tôi nghĩ rằng chỉ có cách làm ở quê hương tôi mới là đúng nhất.",
+          tl: "Iniisip kong ang paraan lamang sa aking bayan ang pinakatama.",
+          zh: "我认为只有我家乡的做法才是最正确的。",
+          km: "ខ្ញុំគិតថាមានតែរបៀបនៅស្រុកកំណើតរបស់ខ្ញុំប៉ុណ្ណោះដែលត្រឹមត្រូវបំផុត។",
+          ja: "出身国のやり方だけが最も正しいと思う。",
+          mn: "Зөвхөн миний төрөлх нутгийн арга барил л хамгийн зөв гэж боддог.",
+          lo: "ຂ້ອຍຄິດວ່າມີແຕ່ວິທີຂອງບ້ານເກີດຂ້ອຍເທົ່ານັ້ນທີ່ຖືກຕ້ອງທີ່ສຸດ.",
+          ru: "Я считаю, что правильны только привычные порядки моей родины."
+        }
+      },
+      {
+        id: 5, area: "openness", rev: false,
+        q: {
+          ko: "나는 서로 다른 문화가 함께 어우러지는 것이 좋은 일이라고 생각한다.",
+          vi: "Tôi nghĩ việc các nền văn hóa khác nhau cùng hòa hợp với nhau là một điều tốt đẹp.",
+          tl: "Sa tingin ko, mabuting bagay ang pagkakaisa at paghahalo ng magkakaibang kultura.",
+          zh: "我认为不同文化相互融合是一件美好的事情。",
+          km: "ខ្ញុំគិតថាការដែលវប្បធម៌ខុសៗគ្នារួមរស់ជាមួយគ្នាដោយសុខដុម គឺជារឿងល្អ។",
+          ja: "異なる文化が互いに調和し合うことは良いことだと思う。",
+          mn: "Ялгаатай соёлууд хоорондоо зохицон орших нь сайн зүйл гэж боддог.",
+          lo: "ຂ້ອຍຄິດວ່າການທີ່ວັດທະນະທຳທີ່ແຕກຕ່າງກັນຢູ່ຮ່ວມກັນຢ່າງກົມກຽວເປັນເລື່ອງດີ.",
+          ru: "Я считаю, что гармоничное взаимодействие разных культур приносит пользу."
+        }
+      },
+      {
+        id: 6, area: "engagement", rev: false,
+        q: {
+          ko: "나는 이웃이나 지역사회 모임, 행사에 참여하는 것을 즐긴다.",
+          vi: "Tôi thích tham gia các buổi gặp mặt hoặc sự kiện của hàng xóm và cộng đồng địa phương.",
+          tl: "Nasisiyahan akong sumali sa mga pagtitipon at aktibidad ng kapitbahay o komunidad.",
+          zh: "我喜欢参加邻居或社区的聚会和活动。",
+          km: "ខ្ញុំរីករាយក្នុងការចូលរួមការជួបជុំ ឬកម្មវិធីរបស់អ្នកជិតខាង និងសហគមន៍។",
+          ja: "近隣や地域の集まり・イベントに参加することを楽しんでいる。",
+          mn: "Би хөршүүд болон орон нутгийн уулзалт, арга хэмжээнд оролцох дуртай.",
+          lo: "ຂ້ອຍມັກເຂົ້າຮ່ວມການພົບປະ ຫຼື ກິດຈະກຳຂອງເພື່ອນບ້ານ ແລະ ຊຸມຊົນ.",
+          ru: "Мне нравится участвовать во встречах и событиях соседей и местного сообщества."
+        }
+      },
+      {
+        id: 7, area: "engagement", rev: false,
+        q: {
+          ko: "나는 한국 사람이나 다른 나라 출신 사람들과 먼저 인사를 나누는 편이다.",
+          vi: "Tôi thường chủ động chào hỏi người Hàn Quốc hoặc người đến từ các quốc gia khác trước.",
+          tl: "Madalas akong unang bumabati sa mga Koreano o sa mga taong mula sa ibang bansa.",
+          zh: "我通常会主动先向韩国人或其他国家的人打招呼。",
+          km: "ខ្ញុំតែងតែរាក់ទាក់សួរសុខទុក្ខជនជាតិកូរ៉េ ឬជនជាតិដទៃមុនជានិច្ច។",
+          ja: "韓国の人や他国出身の人にも自分から挨拶をする方だ。",
+          mn: "Би Солонгос хүмүүс болон бусад орны хүмүүстэй эхэлж мэндчилдэг.",
+          lo: "ຂ້ອຍມັກເປັນຝ່າຍທັກທາຍຄົນເກົາຫຼີ ຫຼື ຄົນຈາກປະເທດອື່ນກ່ອນ.",
+          ru: "Я обычно первым(ой) здороваюсь с корейцами и людьми из других стран."
+        }
+      },
+      {
+        id: 8, area: "engagement", rev: true,
+        q: {
+          ko: "나는 낯선 사람들과 어울리는 자리가 생기면 피하고 싶어진다.",
+          vi: "Khi có dịp giao lưu với người lạ, tôi thường muốn tránh né.",
+          tl: "Kapag may pagkakataong makihalubilo sa mga hindi kakilala, gusto ko itong iwasan.",
+          zh: "一遇到需要与陌生人相处的场合，我就想回避。",
+          km: "នៅពេលមានកម្មវិធីជួបជុំជាមួយមនុស្សមិនស្គាល់គ្នា ខ្ញុំតែងតែចង់គេចវេះ។",
+          ja: "知らない人たちと交流する場があると、避けたくなってしまう。",
+          mn: "Танихгүй хүмүүстэй хамт байх боломж гарахад зайлсхийхийг хүсдэг.",
+          lo: "ເມື່ອມີໂອກາດພົບປະກັບຄົນແປກໜ້າ ຂ້ອຍມັກຢາກຫຼີກລ່ຽງ.",
+          ru: "Когда появляется возможность пообщаться с незнакомцами, мне хочется избежать этого."
+        }
+      },
+      {
+        id: 9, area: "engagement", rev: false,
+        q: {
+          ko: "나는 가족이나 이웃과 함께 어울리며 새로운 관계를 만드는 데 관심이 있다.",
+          vi: "Tôi quan tâm đến việc hòa đồng cùng gia đình, hàng xóm và tạo dựng các mối quan hệ mới.",
+          tl: "Interesado akong makihalubilo sa pamilya at kapitbahay at bumuo ng mga bagong relasyon.",
+          zh: "我有兴趣与家人或邻居相处并建立新的人际关系。",
+          km: "ខ្ញុំចាប់អារម្មណ៍ក្នុងការប្រាស្រ័យទាក់ទងជាមួយគ្រួសារ ឬអ្នកជិតខាង និងបង្កើតទំនាក់ទំនងថ្មីៗ។",
+          ja: "家族や近隣の人と交流し、新しい関係を築くことに関心がある。",
+          mn: "Би гэр бүл, хөршүүдтэйгээ нийтэч байж, шинэ харилцаа үүсгэх сонирхолтой.",
+          lo: "ຂ້ອຍສົນໃຈສ້າງສາຍພົວພັນໃໝ່ໆກັບຄອບຄົວ ແລະ ເພື່ອນບ້ານ.",
+          ru: "Мне интересно общаться с семьёй и соседями и выстраивать новые знакомства."
+        }
+      },
+      {
+        id: 10, area: "engagement", rev: false,
+        q: {
+          ko: "나는 지역사회 활동이나 교육 프로그램에 참여해 보려 노력한다.",
+          vi: "Tôi cố gắng tham gia các hoạt động cộng đồng hoặc các chương trình giáo dục địa phương.",
+          tl: "Sinisikap kong lumahok sa mga aktibidad ng komunidad o mga programang pang-edukasyon.",
+          zh: "我努力参加社区活动或教育项目。",
+          km: "ខ្ញុំព្យាយាមចូលរួមសកម្មភាពសហគមន៍ ឬកម្មវិធីអប់រំផ្សេងៗ។",
+          ja: "地域の活動や教育プログラムに参加してみようと努力している。",
+          mn: "Би олон нийтийн үйл ажиллагаа болон сургалтын хөтөлбөрт хамрагдахыг хичээдэг.",
+          lo: "ຂ້ອຍພະຍາຍາມເຂົ້າຮ່ວມກິດຈະກຳຊຸມຊົນ ຫຼື ໂຄງການອົບຮົມຕ່າງໆ.",
+          ru: "Я стараюсь участвовать в общественных мероприятиях и образовательных программах."
+        }
+      },
+      {
+        id: 11, area: "confidence", rev: false,
+        q: {
+          ko: "나는 한국어 표현이 완벽하지 않아도 내 마음을 전하려고 시도한다.",
+          vi: "Dù cách diễn đạt tiếng Hàn chưa hoàn hảo, tôi vẫn cố gắng truyền đạt tấm lòng của mình.",
+          tl: "Kahit hindi perpekto ang aking Korean, sinusubukan ko pa ring ipahayag ang aking saloobin.",
+          zh: "即使韩语表达不够完美，我也会努力传达自己的心意。",
+          km: "ទោះបីការប្រើប្រាស់ភាសាកូរ៉េមិនទាន់ល្អឥតខ្ចោះក៏ដោយ ក៏ខ្ញុំព្យាយាមបង្ហាញពីចិត្តរបស់ខ្ញុំដែរ។",
+          ja: "韓国語の表現が完璧でなくても、自分の気持ちを伝えようとする。",
+          mn: "Солонгос хэлний илэрхийлэл төгс биш байсан ч сэтгэлээ илэрхийлэхийг оролддог.",
+          lo: "ເຖິງແມ່ນພາສາເກົາຫຼີຈະຍັງບໍ່ສົມບູນ ຂ້ອຍກໍພະຍາຍາມສື່ຄວາມຮູ້ສຶກອອກໄປ.",
+          ru: "Даже если мой корейский не идеален, я стараюсь донести свои чувства."
+        }
+      },
+      {
+        id: 12, area: "confidence", rev: true,
+        q: {
+          ko: "나는 문화 차이로 오해가 생길 것 같으면 쉽게 당황하거나 위축된다.",
+          vi: "Tôi dễ bối rối hoặc rụt rè khi nghĩ rằng có thể xảy ra hiểu lầm do khác biệt văn hóa.",
+          tl: "Madali akong mataranta o panghinaan ng loob kapag mukhang magkakaroon ng hindi pagkakaunawaan dahil sa kultura.",
+          zh: "如果觉得会因文化差异产生误会，我就容易慌张或退缩。",
+          km: "ខ្ញុំងាយនឹងភ័យស្លន់ស្លោ ឬរួញរា នៅពេលគិតថាអាចមានការយល់ច្រឡំដោយសារភាពខុសគ្នានៃវប្បធម៌។",
+          ja: "文化の違いで誤解が生じそうだと思うと、すぐ慌てたり萎縮したりする。",
+          mn: "Соёлын ялгаанаас болж үл ойлголцол үүсэх мэт санагдвал амархан сандардаг.",
+          lo: "ເມື່ອຄິດວ່າອາດເກີດຄວາມເຂົ້າໃຈຜິດຈາກວັດທະນະທຳ ຂ້ອຍມັກຕົກໃຈ ຫຼື ປະໝ່າງ່າຍ.",
+          ru: "Если кажется, что из-за разницы культур возникнет недопонимание, я легко теряюсь."
+        }
+      },
+      {
+        id: 13, area: "confidence", rev: false,
+        q: {
+          ko: "나는 상대가 내 말을 잘 이해하지 못해도 차분하게 다시 설명하려 한다.",
+          vi: "Dù đối phương chưa hiểu rõ lời tôi nói, tôi vẫn bình tĩnh giải thích lại.",
+          tl: "Kahit hindi agad naiintindihan ng kausap ang sinasabi ko, kalmado ko itong ipinapaliwanag muli.",
+          zh: "即使对方没能很好地理解我的话，我也会冷静地重新解释。",
+          km: "ទោះបីភាគីម្ខាងទៀតមិនសូវយល់ពាក្យរបស់ខ្ញុំក៏ដោយ ក៏ខ្ញុំព្យាយាមពន្យល់ម្តងទៀតដោយស្ងប់ស្ងាត់។",
+          ja: "相手が自分の話をよく理解できなくても、落ち着いて説明し直そうとする。",
+          mn: "Хүн миний яриаг сайн ойлгоогүй ч тайван дахин тайлбарлахыг хичээдэг.",
+          lo: "ເຖິງແມ່ນອີກຝ່າຍຈະຍັງບໍ່ເຂົ້າໃຈຄຳເວົ້າ ຂ້ອຍກໍພະຍາຍາມອະທິບາຍໃໝ່ຢ່າງໃຈເຢັນ.",
+          ru: "Даже если собеседник не сразу понимает меня, я спокойно объясняю ещё раз."
+        }
+      },
+      {
+        id: 14, area: "confidence", rev: false,
+        q: {
+          ko: "나는 낯선 문화적 상황에서도 지나치게 긴장하지 않고 버틸 수 있다.",
+          vi: "Ngay cả trong tình huống văn hóa xa lạ, tôi vẫn có thể giữ bình tĩnh mà không quá căng thẳng.",
+          tl: "Kaya kong manatiling matatag nang hindi labis na kinakabahan kahit sa bagong sitwasyong pangkultura.",
+          zh: "即使在陌生的文化情境中，我也能不过度紧张并坚持应对。",
+          km: "ទោះបីស្ថិតក្នុងស្ថានភាពវប្បធម៌ដែលមិនធ្លាប់ស្គាល់ក៏ដោយ ក៏ខ្ញុំអាចទប់អារម្មណ៍មិនឱ្យតានតឹងពេកបានដែរ។",
+          ja: "慣れない文化的場面でも、過度に緊張せず落ち着いていられる。",
+          mn: "Танил бус соёлын нөхцөлд ч хэт их түгшихгүйгээр өөрийгөө барьж чаддаг.",
+          lo: "ເຖິງໃນສະຖານະການວັດທະນະທຳທີ່ບໍ່ຄຸ້ນເຄີຍ ຂ້ອຍກໍສາມາດຮັບມືໄດ້ໂດຍບໍ່ຕຶງຄຽດເກີນໄປ.",
+          ru: "Даже в непривычной культурной ситуации я могу сохранять ровное состояние без лишнего напряжения."
+        }
+      },
+      {
+        id: 15, area: "confidence", rev: false,
+        q: {
+          ko: "나는 소통 과정에서 실수를 하더라도 스스로를 과하게 탓하지 않는다.",
+          vi: "Dù có mắc lỗi trong quá trình giao tiếp, tôi cũng không tự trách bản thân quá mức.",
+          tl: "Kahit magkamali ako sa pakikipag-usap, hindi ko labis na sinisisi ang aking sarili.",
+          zh: "即使在沟通过程中犯了错，我也不会过度责怪自己。",
+          km: "ទោះបីមានកំហុសឆ្គងក្នុងពេលទំនាក់ទំនងក៏ដោយ ក៏ខ្ញុំមិនបន្ទោសខ្លួនឯងជ្រុលពេកដែរ។",
+          ja: "コミュニケーションで失敗しても、自分を過度に責めないようにしている。",
+          mn: "Харилцааны явцад алдаа гаргасан ч өөрийгөө хэт их буруутгадаггүй.",
+          lo: "ເຖິງຈະຜິດພາດໃນເວລາສື່ສານ ຂ້ອຍກໍບໍ່ໂທດຕົວເອງຫຼາຍຈົນເກີນໄປ.",
+          ru: "Даже если я ошибаюсь при общении, я не виню себя слишком строго."
+        }
+      },
+      {
+        id: 16, area: "coordination", rev: true,
+        q: {
+          ko: "나는 한국 사람이나 가족의 행동이 낯설 때 이유를 묻기보다 단정 짓는다.",
+          vi: "Khi thấy hành động của người Hàn hoặc gia đình xa lạ, tôi thường vội kết luận thay vì hỏi lý do.",
+          tl: "Kapag kakaiba ang kilos ng Koreano o pamilya, agad akong naghuhusga sa halip na magtanong ng dahilan.",
+          zh: "当韩国人或家人的行为让我感到陌生时，我往往直接下定论而不是询问原因。",
+          km: "នៅពេលទង្វើរបស់ជនជាតិកូរ៉េ ឬគ្រួសារហាក់ប្លែកសម្រាប់ខ្ញុំ ខ្ញុំតែងតែសន្និដ្ឋានមុនជាជាងសួររកហេតុផល។",
+          ja: "韓国の人や家族の行動が慣れないとき、理由を聞くより先に決めつけてしまう。",
+          mn: "Солонгос хүн эсвэл гэр бүлийнхний үйлдэл хачирхалтай санагдвал шалтгааныг асуулгүй шууд дүгнэдэг.",
+          lo: "ເມື່ອການກະທຳຂອງຄົນເກົາຫຼີ ຫຼື ຄອບຄົວແປກໄປ ຂ້ອຍມັກດ່ວນສະຫຼຸບກ່ອນຖາມເຫດຜົນ.",
+          ru: "Когда поведение корейцев или родных кажется непривычным, я чаще делаю вывод, чем уточняю причину."
+        }
+      },
+      {
+        id: 17, area: "coordination", rev: false,
+        q: {
+          ko: "나는 상대의 말뿐 아니라 표정이나 상황 맥락을 함께 살피려 한다.",
+          vi: "Tôi cố gắng quan sát cả nét mặt và bối cảnh tình huống chứ không chỉ nghe lời nói của đối phương.",
+          tl: "Sinisikap kong tingnan hindi lang ang salita kundi pati ang ekspresyon at sitwasyon ng kausap.",
+          zh: "我不仅听对方的话，还会努力观察对方的表情和情境背景。",
+          km: "ខ្ញុំព្យាយាមសង្កេតមើលមិនត្រឹមតែពាក្យសម្តីប៉ុណ្ណោះទេ ប៉ុន្តែថែមទាំងទឹកមុខ និងស្ថានភាពជុំវិញផងដែរ។",
+          ja: "相手の言葉だけでなく、表情や状況の文脈も合わせて見るようにしている。",
+          mn: "Би хүний зөвхөн үгнээс гадна царайны хувирал, нөхцөл байдлыг хамт анзаардаг.",
+          lo: "ຂ້ອຍພະຍາຍາມສັງເກດທັງສີໜ້າ ແລະ ສະພາບການ ບໍ່ແມ່ນພຽງແຕ່ຄຳເວົ້າ.",
+          ru: "Я стараюсь замечать не только слова, но и мимику и контекст ситуации."
+        }
+      },
+      {
+        id: 18, area: "coordination", rev: false,
+        q: {
+          ko: "나는 나와 다른 방식이 나왔을 때 '틀림'이 아니라 '다름'으로 보려 한다.",
+          vi: "Khi gặp cách làm khác với mình, tôi cố gắng nhìn nhận đó là 'sự khác biệt' chứ không phải 'sai trái'.",
+          tl: "Kapag may ibang paraan na naiiba sa akin, tinitingnan ko ito bilang 'pagkakaiba' at hindi 'pagkakamali'.",
+          zh: "当出现与我不同的做法时，我努力将其视为“不同”而不是“错误”。",
+          km: "នៅពេលជួបរបៀបដែលខុសពីខ្ញុំ ខ្ញុំព្យាយាមមើលឃើញថាជា «ភាពខុសគ្នា» មិនមែនជា «កំហុស» ទេ។",
+          ja: "自分と違うやり方に出会ったとき、「間違い」ではなく「違い」として捉えようとする。",
+          mn: "Надаас өөр арга барилтай тулгарах үед «буруу» биш харин «ялгаатай» гэж харахыг хичээдэг.",
+          lo: "ເມື່ອພົບວິທີທີ່ແຕກຕ່າງຈາກຕົນເອງ ຂ້ອຍພະຍາຍາມເບິ່ງວ່າເປັນ 'ຄວາມແຕກຕ່າງ' ບໍ່ແມ່ນ 'ຄວາມຜິດ'.",
+          ru: "Когда я сталкиваюсь с другим подходом, я стараюсь видеть в нём «различие», а не «ошибку»."
+        }
+      },
+      {
+        id: 19, area: "coordination", rev: false,
+        q: {
+          ko: "나는 의견이나 생활 습관이 다를 때 서로 맞춰갈 방법을 찾으려 한다.",
+          vi: "Khi ý kiến hoặc thói quen sinh hoạt khác nhau, tôi cố gắng tìm cách điều chỉnh để hòa hợp với nhau.",
+          tl: "Kapag magkaiba ang opinyon o nakasanayan, naghahanap ako ng paraan upang magkasundo.",
+          zh: "当意见或生活习惯不同时，我努力寻找彼此磨合的方法。",
+          km: "នៅពេលគំនិត ឬទម្លាប់រស់នៅខុសគ្នា ខ្ញុំព្យាយាមស្វែងរកវិធីសម្របសម្រួលជាមួយគ្នា។",
+          ja: "意見や生活習慣が異なるとき、互いに歩み寄る方法を探そうとする。",
+          mn: "Үзэл бодол эсвэл амьдралын хэвшил өөр үед харилцан зохицох арга замыг хайдаг.",
+          lo: "ເມື່ອຄວາມຄິດເຫັນ ຫຼື ນິໄສຕ່າງກັນ ຂ້ອຍພະຍາຍາມຊອກຫາວິທີປັບຕົວເຂົ້າຫາກັນ.",
+          ru: "Когда мнения или бытовые привычки расходятся, я ищу способ договориться и подстроиться."
+        }
+      },
+      {
+        id: 20, area: "coordination", rev: true,
+        q: {
+          ko: "나는 문화 차이로 갈등이 생길 때 대화를 포기하고 닫아버리는 편이다.",
+          vi: "Khi xảy ra mâu thuẫn do khác biệt văn hóa, tôi thường bỏ cuộc và khép lòng lại, không muốn đối thoại.",
+          tl: "Kapag nagkakaroon ng alitan dahil sa kultura, sumusuko ako sa pag-uusap at nananahimik na lang.",
+          zh: "当因文化差异发生冲突时，我往往会放弃对话并封闭自己。",
+          km: "នៅពេលមានជម្លោះដោយសារភាពខុសគ្នានៃវប្បធម៌ ខ្ញុំតែងតែបោះបង់ការសន្ទនា ហើយបិទចិត្តមិននិយាយ។",
+          ja: "文化の違いで対立が起きると、話し合いをあきらめて心を閉ざしがちだ。",
+          mn: "Соёлын ялгаанаас болж зөрчил гарвал ярилцахаас татгалзаж, өөрийгөө хаах талтай.",
+          lo: "ເມື່ອເກີດຄວາມຂັດແຍ້ງຈາກວັດທະນະທຳ ຂ້ອຍມັກຍອມແພ້ການສົນທະນາ ແລະ ປິດໃຈ.",
+          ru: "При конфликтах из-за культурных различий я чаще отказываюсь от диалога и закрываюсь."
         }
       }
+    ];
 
-      if (validCount === 20) {
-        const sc = scoreFromRawAnswers_(ansMap);
-        const normalizedRow = [
-          code, dt, lang, name, origin, years, wave,
-          sc.s1, sc.a1,
-          sc.s2, sc.a2,
-          sc.s3, sc.a3,
-          sc.s4, sc.a4,
-          sc.totalPts, sc.totalAvg, sc.grade,
-          ...sc.qVals
-        ];
-        validRows.push(normalizedRow);
+    let lang = "ko";
+    let showKo = true;
+    let lastResult = null;
+    let submittedSignature = null;
+    let jumpCursorIndex = 0;
+
+    function getAnswersMap() {
+      const map = {};
+      ITEMS.forEach((it) => {
+        const el = document.querySelector(`input[name="q_${it.id}"]:checked`);
+        if (el) map[it.id] = Number(el.value);
+      });
+      return map;
+    }
+
+    function getSelectedOrigin() {
+      const selVal = document.getElementById("fOrigin").value;
+      if (selVal === "기타") {
+        const customVal = document.getElementById("fOriginOther").value.trim();
+        return customVal || "기타";
       }
+      return selVal || "-";
+    }
+
+    function syncOtherOriginVisibility() {
+      const selVal = document.getElementById("fOrigin").value;
+      const wrap = document.getElementById("otherOriginWrap");
+      wrap.classList.toggle("visible", selVal === "기타");
+    }
+
+    function renderCountrySelect(preserveValue) {
+      const select = document.getElementById("fOrigin");
+      const currentVal = preserveValue !== undefined ? preserveValue : select.value;
+      select.innerHTML = COUNTRIES.map(
+        (c) => `<option value="${c.value}">${c.labels[lang] || c.labels.ko}</option>`
+      ).join("");
+      select.value = currentVal;
+      document.getElementById("fOriginOther").placeholder = LANGS[lang].originOtherPlaceholder;
+      syncOtherOriginVisibility();
+    }
+
+    function updateProgress() {
+      const t = LANGS[lang];
+      const answeredCount = Object.keys(getAnswersMap()).length;
+      const pct = Math.round((answeredCount / ITEMS.length) * 100);
+      document.getElementById("uiProgressLabel").textContent = t.progress;
+      document.getElementById("uiProgressCount").textContent = `${answeredCount} / ${ITEMS.length} (${pct}%)`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+    }
+
+    function clearMissingHighlights() {
+      document.querySelectorAll(".q-item.missing-focus").forEach((el) => {
+        el.classList.remove("missing-focus");
+      });
+      document.querySelectorAll(".q-need").forEach((el) => el.remove());
+    }
+
+    function renderForm() {
+      const t = LANGS[lang];
+      const saved = getAnswersMap();
+
+      document.getElementById("lblKoSub").textContent = t.koSubLabel;
+      document.getElementById("uiBadge").textContent = t.badge;
+      document.getElementById("uiSubEn").textContent = t.subEn;
+      document.getElementById("uiTitle").textContent = t.title;
+      document.getElementById("uiIntro").textContent = t.intro;
+      document.getElementById("uiFooter").textContent = t.footer;
+      document.getElementById("lblName").textContent = t.name;
+      document.getElementById("lblOrigin").textContent = t.origin;
+      document.getElementById("lblYears").textContent = t.years;
+      document.getElementById("lblWave").textContent = t.wave;
+
+      renderCountrySelect();
+
+      const waveSelect = document.getElementById("fWave");
+      waveSelect.innerHTML = `<option value="일반 진단">${t.waveValue}</option>`;
+      waveSelect.value = "일반 진단";
+
+      document.getElementById("uiQuestionsTitle").textContent = t.qTitle;
+      document.getElementById("uiScaleBox").textContent = t.scale.join("  ·  ");
+      document.getElementById("btnCalc").textContent = t.calc;
+      document.getElementById("btnReset").textContent = t.reset;
+
+      document.getElementById("uiResultTitle").textContent = t.resTitle;
+      document.getElementById("thArea").textContent = t.thArea;
+      document.getElementById("thPts").textContent = t.thPts;
+      document.getElementById("thMean").textContent = t.thMean;
+      document.getElementById("thGrade").textContent = t.thGrade;
+      document.getElementById("thDesc").textContent = t.thDesc;
+      document.getElementById("tfSum").textContent = t.tfSum;
+      document.getElementById("btnCsv").textContent = t.csv;
+      document.getElementById("btnPrint").textContent = t.print;
+
+      const list = document.getElementById("questionsList");
+      list.innerHTML = "";
+
+      ITEMS.forEach((it) => {
+        const item = document.createElement("div");
+        item.className = "q-item";
+        item.id = `q_card_${it.id}`;
+
+        const koSub =
+          lang !== "ko" && showKo
+            ? `<div class="q-ko">${it.id}. ${it.q.ko}</div>`
+            : "";
+
+        const revBadge = it.rev ? `<span class="q-rev">${t.revTag}</span>` : "";
+
+        const opts = t.scale
+          .map((label, idx) => {
+            const val = idx + 1;
+            const checked = saved[it.id] === val;
+            return `
+              <label class="choice-btn ${checked ? "selected" : ""}">
+                <input type="radio" name="q_${it.id}" value="${val}" ${checked ? "checked" : ""} />
+                <span>${label}</span>
+              </label>
+            `;
+          })
+          .join("");
+
+        item.innerHTML = `
+          <div class="q-meta">
+            <span class="q-area">${t.domains[it.area]}</span>
+            ${revBadge}
+          </div>
+          <div class="q-text">${it.id}. ${it.q[lang]}</div>
+          ${koSub}
+          <div class="choice-grid">${opts}</div>
+        `;
+
+        item.querySelectorAll('input[type="radio"]').forEach((radio) => {
+          radio.addEventListener("change", () => {
+            item.querySelectorAll(".choice-btn").forEach((lbl) => lbl.classList.remove("selected"));
+            radio.closest(".choice-btn").classList.add("selected");
+            item.classList.remove("missing-focus");
+            const badge = item.querySelector(".q-need");
+            if (badge) badge.remove();
+            document.getElementById("alertBanner").style.display = "none";
+            updateProgress();
+          });
+        });
+
+        list.appendChild(item);
+      });
+
+      updateProgress();
+      if (lastResult) {
+        buildResult(false, false);
+      }
+    }
+
+    function jumpToNextMissingQuestion(map) {
+      const t = LANGS[lang];
+      const missingItems = ITEMS.filter((it) => map[it.id] === undefined);
+      if (!missingItems.length) return;
+
+      clearMissingHighlights();
+
+      missingItems.forEach((it) => {
+        const card = document.getElementById(`q_card_${it.id}`);
+        if (card) {
+          const meta = card.querySelector(".q-meta");
+          if (meta && !meta.querySelector(".q-need")) {
+            const pill = document.createElement("span");
+            pill.className = "q-need";
+            pill.textContent = `${t.needTag} #${it.id}`;
+            meta.appendChild(pill);
+          }
+        }
+      });
+
+      const target = missingItems[jumpCursorIndex % missingItems.length];
+      jumpCursorIndex = (jumpCursorIndex + 1) % missingItems.length;
+
+      const targetCard = document.getElementById(`q_card_${target.id}`);
+      if (targetCard) {
+        targetCard.classList.add("missing-focus");
+        targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      const alertBanner = document.getElementById("alertBanner");
+      const idSummary = missingItems.map((m) => `#${m.id}`).join(", ");
+      alertBanner.textContent = t.jumpAlert
+        .replace("{rem}", String(missingItems.length))
+        .replace("{ids}", idSummary);
+      alertBanner.style.display = "block";
+    }
+
+    function gradeForAvg(avg, t) {
+      if (avg >= 4.0) return { text: t.grades.high, cls: "tag-high", tier: "high" };
+      if (avg >= 3.0) return { text: t.grades.mid, cls: "tag-mid", tier: "mid" };
+      return { text: t.grades.low, cls: "tag-low", tier: "low" };
+    }
+
+    function renderRadar(avgs) {
+      const svg = document.getElementById("radarChart");
+      const cx = 135, cy = 128, maxR = 82;
+      const keys = ["openness", "engagement", "confidence", "coordination"];
+      const t = LANGS[lang];
+
+      const angleAt = (i) => -Math.PI / 2 + (i * Math.PI) / 2;
+      const pt = (i, ratio) => {
+        const a = angleAt(i);
+        return [cx + maxR * ratio * Math.cos(a), cy + maxR * ratio * Math.sin(a)];
+      };
+
+      let html = "";
+      [0.25, 0.5, 0.75, 1].forEach((r) => {
+        const poly = keys.map((_, i) => pt(i, r).join(",")).join(" ");
+        html += `<polygon points="${poly}" fill="none" stroke="#d8ceb9" stroke-width="1" />`;
+      });
+
+      keys.forEach((_, i) => {
+        const [x2, y2] = pt(i, 1);
+        html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#d8ceb9" stroke-width="1" />`;
+      });
+
+      const dataPoly = keys
+        .map((k, i) => pt(i, Math.max(0.08, avgs[k] / 5)).join(","))
+        .join(" ");
+
+      html += `<polygon points="${dataPoly}" fill="rgba(15, 30, 54, 0.22)" stroke="#0f1e36" stroke-width="2.2" />`;
+
+      keys.forEach((k, i) => {
+        const [px, py] = pt(i, Math.max(0.08, avgs[k] / 5));
+        html += `<circle cx="${px}" cy="${py}" r="4.5" fill="#b68a3e" stroke="#ffffff" stroke-width="1.5" />`;
+
+        const [lx, ly] = pt(i, 1.24);
+        const anchor = i === 1 ? "start" : i === 3 ? "end" : "middle";
+        const shortName = t.domains[k].replace(/^\d+\.\s*/, "").slice(0, 12);
+        html += `<text x="${lx}" y="${ly + 4}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#0f1e36">${shortName}</text>`;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    async function syncPayload(payload) {
+      const t = LANGS[lang];
+      const statusEl = document.getElementById("syncMsg");
+
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("여기에_배포된_웹앱_URL_입력")) {
+        statusEl.textContent = t.syncPending;
+        statusEl.style.color = "var(--muted)";
+        return;
+      }
+
+      const sig = JSON.stringify({
+        lang: payload.lang,
+        name: payload.name,
+        origin: payload.origin,
+        years: payload.years,
+        wave: payload.wave,
+        rawAnswers: payload.rawAnswers
+      });
+
+      if (submittedSignature === sig) {
+        statusEl.textContent = t.syncDoneAlready;
+        statusEl.style.color = "var(--navy-2)";
+        return;
+      }
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        submittedSignature = sig;
+        statusEl.textContent = t.syncSaved;
+        statusEl.style.color = "var(--ok)";
+      } catch (err) {
+        statusEl.textContent = "Sync warning: " + err.message;
+        statusEl.style.color = "var(--warn)";
+      }
+    }
+
+    function buildResult(shouldScroll = true, shouldSync = true) {
+      const t = LANGS[lang];
+      const map = getAnswersMap();
+
+      if (Object.keys(map).length < ITEMS.length) {
+        if (shouldScroll) {
+          jumpToNextMissingQuestion(map);
+        }
+        return;
+      }
+
+      jumpCursorIndex = 0;
+      clearMissingHighlights();
+      document.getElementById("alertBanner").style.display = "none";
+
+      const sums = { openness: 0, engagement: 0, confidence: 0, coordination: 0 };
+      ITEMS.forEach((it) => {
+        const raw = map[it.id];
+        const sc = it.rev ? 6 - raw : raw;
+        sums[it.area] += sc;
+      });
+
+      const totalPts = Object.values(sums).reduce((a, b) => a + b, 0);
+      const totalAvg = totalPts / 20;
+      const totalGr = gradeForAvg(totalAvg, t);
+
+      const name = document.getElementById("fName").value.trim() || "-";
+      const origin = getSelectedOrigin();
+      const years = document.getElementById("fYears").value || "-";
+      const wave = "일반 진단";
+
+      document.getElementById("uiMetaLine").textContent =
+        `${t.name}: ${name} · ${t.origin}: ${origin} · ${t.years}: ${years} · ${t.wave}: ${t.waveValue}`;
+
+      const areaKeys = ["openness", "engagement", "confidence", "coordination"];
+      const avgs = {};
+      const ranked = [];
+
+      areaKeys.forEach((k) => {
+        const avg = sums[k] / 5;
+        avgs[k] = avg;
+        ranked.push({ key: k, name: t.domains[k], sum: sums[k], avg });
+      });
+
+      ranked.sort((a, b) => b.sum - a.sum);
+      const best = ranked[0];
+      const focus = ranked[ranked.length - 1];
+
+      document.getElementById("kpiRow").innerHTML = `
+        <div class="kpi-box">
+          <div class="kpi-label">${t.tfSum}</div>
+          <div class="kpi-val">${totalPts} <span style="font-size:0.95rem;color:var(--muted);">/ 100</span></div>
+          <div class="kpi-sub"><span class="${totalGr.cls}">${totalGr.text} (${totalAvg.toFixed(2)})</span></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">${t.strongLbl}</div>
+          <div class="kpi-val" style="font-size:1.18rem;">${best.name}</div>
+          <div class="kpi-sub" style="color:var(--ok);">${best.sum} / 25 (${best.avg.toFixed(2)})</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">${t.weakLbl}</div>
+          <div class="kpi-val" style="font-size:1.18rem;">${focus.name}</div>
+          <div class="kpi-sub" style="color:var(--warn);">${focus.sum} / 25 (${focus.avg.toFixed(2)})</div>
+        </div>
+      `;
+
+      renderRadar(avgs);
+
+      const barsEl = document.getElementById("domainBars");
+      barsEl.innerHTML = areaKeys
+        .map((k) => {
+          const pct = Math.round((sums[k] / 25) * 100);
+          return `
+            <div>
+              <div class="bar-head">
+                <span>${t.domains[k]}</span>
+                <span>${sums[k]} / 25 (${avgs[k].toFixed(2)})</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const tbody = document.getElementById("resultTbody");
+      tbody.innerHTML = areaKeys
+        .map((k) => {
+          const gr = gradeForAvg(avgs[k], t);
+          const tip = t.tips[k][gr.tier];
+          return `
+            <tr>
+              <td class="left"><strong>${t.domains[k]}</strong></td>
+              <td><strong>${sums[k]}</strong></td>
+              <td>${avgs[k].toFixed(2)}</td>
+              <td><span class="${gr.cls}">${gr.text}</span></td>
+              <td class="left">${tip}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.getElementById("tfTotalPts").textContent = `${totalPts} / 100`;
+      document.getElementById("tfTotalMean").textContent = totalAvg.toFixed(2);
+      document.getElementById("tfTotalGrade").innerHTML = `<span class="${totalGr.cls}">${totalGr.text}</span>`;
+      document.getElementById("tfTotalNote").textContent = t.overall[totalGr.tier];
+
+      document.getElementById("summaryBox").innerHTML = `
+        <strong>${t.noteTitle}</strong><br/>
+        • <strong>${t.strongLbl}:</strong> ${best.name} (${best.sum}/25, ${best.avg.toFixed(2)})<br/>
+        • <strong>${t.weakLbl}:</strong> ${focus.name} (${focus.sum}/25, ${focus.avg.toFixed(2)})
+      `;
+
+      lastResult = {
+        lang, name, origin, years, wave,
+        sums, avgs, totalPts, totalAvg: totalAvg.toFixed(2), totalGrade: totalGr.text,
+        rawAnswers: map
+      };
+
+      const panel = document.getElementById("resultCard");
+      panel.style.display = "block";
+
+      if (shouldSync) {
+        syncPayload(lastResult);
+      }
+
+      if (shouldScroll) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    document.getElementById("langPills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".lang-pill");
+      if (!btn) return;
+      document.querySelectorAll(".lang-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      lang = btn.dataset.lang;
+      renderForm();
     });
 
-    sheet.getRange(2, 1, lastRow - 1, maxC).clearContent();
-    if (validRows.length > 0) {
-      sheet.getRange(2, 1, validRows.length, RAW_HEADERS.length).setValues(validRows);
-      sheet.getRange(2, 1, validRows.length, RAW_HEADERS.length)
-        .setHorizontalAlignment("center")
-        .setVerticalAlignment("middle")
-        .setWrap(true);
-      sheet.getRange(2, 2, validRows.length, 1).setNumberFormat("yyyy-mm-dd hh:mm");
-      sheet.setRowHeights(2, validRows.length, 28);
-    }
-  }
+    document.getElementById("fOrigin").addEventListener("change", () => {
+      syncOtherOriginVisibility();
+    });
 
-  sheet.autoResizeColumns(1, 18);
-  sheet.setColumnWidth(2, 145);
-  sheet.setColumnWidth(4, 125);
-  sheet.setColumnWidth(5, 120);
-  for (let c = 19; c <= 38; c++) {
-    sheet.setColumnWidth(c, 46);
-  }
+    document.getElementById("toggleKoSub").addEventListener("change", (e) => {
+      showKo = e.target.checked;
+      renderForm();
+    });
 
-  buildOverallSheet_(validRows);
-  buildIndividualSheet_(validRows);
-  buildGuideSheet_();
-}
+    document.getElementById("surveyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      buildResult(true, true);
+    });
 
-/**
- * GitHub 설문 페이지(index.html)에서 POST로 전송된 응답을 받아 '설문응답' 시트에 저장하고 즉시 분석합니다.
- */
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(15000);
+    document.getElementById("btnReset").addEventListener("click", () => {
+      setTimeout(() => {
+        document.getElementById("alertBanner").style.display = "none";
+        document.getElementById("resultCard").style.display = "none";
+        document.getElementById("syncMsg").textContent = "";
+        document.getElementById("fOriginOther").value = "";
+        jumpCursorIndex = 0;
+        lastResult = null;
+        submittedSignature = null;
+        renderForm();
+      }, 0);
+    });
 
-    const rawContents = e && e.postData && e.postData.contents ? e.postData.contents : "{}";
-    const data = JSON.parse(rawContents);
-    const sheet = ensureRawSheet_();
-
-    const nextSeq = Math.max(1, sheet.getLastRow());
-    const respCode = "KJ-" + Utilities.formatString("%03d", nextSeq);
-
-    const rawAnswers = data.rawAnswers || {};
-    const ansMap = {};
-    for (let i = 1; i <= 20; i++) {
-      const v = rawAnswers[i] !== undefined
-        ? Number(rawAnswers[i])
-        : (rawAnswers[`q_${i}`] !== undefined ? Number(rawAnswers[`q_${i}`]) : NaN);
-      if (!isNaN(v) && v >= 1 && v <= 5) {
-        ansMap[i] = v;
-      }
-    }
-
-    const sc = scoreFromRawAnswers_(ansMap);
-
-    const newRow = [
-      respCode,
-      new Date(),
-      data.lang || "ko",
-      data.name || "미기입",
-      data.origin || "미기입",
-      data.years || "미기입",
-      data.wave || "일반 진단",
-      sc.s1, sc.a1,
-      sc.s2, sc.a2,
-      sc.s3, sc.a3,
-      sc.s4, sc.a4,
-      sc.totalPts, sc.totalAvg, sc.grade,
-      ...sc.qVals
-    ];
-
-    sheet.appendRow(newRow);
-    recalculateFromRecordedResponses();
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: "ok", id: respCode }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: "error", message: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function doGet() {
-  return ContentService
-    .createTextOutput(JSON.stringify({
-      status: "ok",
-      organization: "김제시가족센터",
-      service: "Intercultural Competency Analytics",
-      timestamp: new Date().toISOString()
-    }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function calcStats_(nums) {
-  const valid = nums.map(Number).filter((n) => !isNaN(n) && n > 0);
-  if (!valid.length) return { n: 0, mean: 0, sd: 0, min: 0, max: 0 };
-  const n = valid.length;
-  const mean = valid.reduce((a, b) => a + b, 0) / n;
-  const variance = valid.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / n;
-  return {
-    n,
-    mean: Number(mean.toFixed(2)),
-    sd: Number(Math.sqrt(variance).toFixed(2)),
-    min: Number(Math.min(...valid).toFixed(2)),
-    max: Number(Math.max(...valid).toFixed(2))
-  };
-}
-
-function buildOverallSheet_(rows) {
-  const sheet = getOrCreateSheet_(SHEET_OVERALL);
-  sheet.clear();
-  sheet.getCharts().forEach((c) => sheet.removeChart(c));
-
-  const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
-  sheet.getRange("A1").setValue(ORG_TITLE + " — 기록된 설문 기반 전체 분석").setFontSize(14).setFontWeight("bold").setFontColor("#0f1e36");
-  sheet.getRange("A2").setValue("기준 일시: " + nowStr + "  |  기록된 유효 응답자 수: " + rows.length + "명").setFontColor("#475569");
-
-  if (!rows.length) {
-    sheet.getRange("A4").setValue("아직 '설문응답' 시트에 기록된 데이터가 없습니다. 설문 페이지에서 응답을 제출하면 자동으로 분석됩니다.");
-    formatReadability_(sheet, 8, 32);
-    sheet.autoResizeColumns(1, 8);
-    return;
-  }
-
-  const totalAvgs = rows.map((r) => Number(r[16]));
-  const totalPts = rows.map((r) => Number(r[15]));
-  const overallStat = calcStats_(totalAvgs);
-  const ptsStat = calcStats_(totalPts);
-
-  let cntHigh = 0, cntMid = 0, cntLow = 0;
-  totalAvgs.forEach((v) => {
-    if (v >= 4.0) cntHigh++;
-    else if (v >= 3.0) cntMid++;
-    else cntLow++;
-  });
-
-  const kpiTable = [
-    ["전체 응답 인원", "전체 평균 (5.0 만점)", "총점 평균 (100점 만점)", "높음 (4.0 이상)", "보통 (3.0~3.99)", "보완 필요 (3.0 미만)"],
-    [
-      rows.length + "명",
-      overallStat.mean + "점 (SD " + overallStat.sd + ")",
-      ptsStat.mean + "점",
-      cntHigh + "명 (" + Math.round((cntHigh / rows.length) * 100) + "%)",
-      cntMid + "명 (" + Math.round((cntMid / rows.length) * 100) + "%)",
-      cntLow + "명 (" + Math.round((cntLow / rows.length) * 100) + "%)"
-    ]
-  ];
-  sheet.getRange(4, 1, 2, 6).setValues(kpiTable).setHorizontalAlignment("center");
-  sheet.getRange(4, 1, 1, 6).setFontWeight("bold").setBackground("#0f1e36").setFontColor("#ffffff");
-  sheet.getRange(5, 1, 1, 6).setFontWeight("bold").setBackground("#f8f2e4");
-
-  sheet.getRange("A7").setValue("1. 4개 핵심 영역별 역량 분석 (5.0점 만점 기준)").setFontWeight("bold").setFontSize(11).setFontColor("#0f1e36");
-
-  const areaStats = AREA_SPECS.map((a) => {
-    const st = calcStats_(rows.map((r) => r[a.avgIdx]));
-    const sumSt = calcStats_(rows.map((r) => r[a.sumIdx]));
-    return { ...a, ...st, sumMean: sumSt.mean };
-  });
-
-  const sortedByMean = [...areaStats].sort((a, b) => b.mean - a.mean);
-  const rankMap = {};
-  sortedByMean.forEach((item, idx) => { rankMap[item.label] = (idx + 1) + "위"; });
-
-  const areaHeader = ["측정 영역", "영역 평균(5.0)", "합계 평균(25점)", "표준편차(SD)", "최저점", "최고점", "수준 판정", "상대 순위"];
-  const areaRows = areaStats.map((a) => [
-    a.label, a.mean, a.sumMean, a.sd, a.min, a.max, normalizeGrade_(a.mean), rankMap[a.label]
-  ]);
-
-  sheet.getRange(8, 1, 1, areaHeader.length).setValues([areaHeader]).setFontWeight("bold").setBackground("#1c3358").setFontColor("#ffffff").setHorizontalAlignment("center");
-  sheet.getRange(9, 1, areaRows.length, areaHeader.length).setValues(areaRows).setHorizontalAlignment("center");
-  sheet.getRange(9, 1, areaRows.length, 1).setHorizontalAlignment("left").setFontWeight("bold");
-
-  const bestArea = sortedByMean[0];
-  const weakArea = sortedByMean[sortedByMean.length - 1];
-  sheet.getRange("A14:H14").merge();
-  sheet.getRange("A14").setValue(
-    "▶ 종합 진단 요약: 기록된 " + rows.length + "명 전체 평균은 " + overallStat.mean + "점(5.0 만점)으로 '" + normalizeGrade_(overallStat.mean) +
-    "' 수준입니다. 강점 영역은 [" + bestArea.label + " (" + bestArea.mean + "점)]이며, 우선 지원 영역은 [" +
-    weakArea.label + " (" + weakArea.mean + "점)]입니다."
-  ).setFontWeight("bold").setBackground("#e7f5ee").setFontColor("#175e43");
-
-  const chart = sheet.newChart()
-    .setChartType(Charts.ChartType.COLUMN)
-    .addRange(sheet.getRange("A8:B12"))
-    .setPosition(4, 9, 0, 0)
-    .setOption("title", "영역별 평균 점수 비교 (5.0 만점)")
-    .setOption("vAxis", { minValue: 0, maxValue: 5 })
-    .setOption("legend", { position: "none" })
-    .setOption("colors", ["#0f1e36"])
-    .setOption("width", 420)
-    .setOption("height", 250)
-    .build();
-  sheet.insertChart(chart);
-
-  let cursorRow = appendGroupTable_(sheet, 16, "2. 출신국가/지역별 비교 분석", rows, 4);
-  cursorRow = appendGroupTable_(sheet, cursorRow + 1, "3. 한국 거주기간별 비교 분석", rows, 5);
-  cursorRow = appendGroupTable_(sheet, cursorRow + 1, "4. 응답 언어별 비교 분석", rows, 2);
-
-  cursorRow += 1;
-  sheet.getRange(cursorRow, 1).setValue("5. 20개 문항별 평균 및 응답 분포 (역채점 문항은 긍정 점수로 환산)").setFontWeight("bold").setFontSize(11).setFontColor("#0f1e36");
-  cursorRow += 1;
-
-  const qHeader = ["문항번호", "영역", "문항 내용", "환산 평균(5.0)", "표준편차", "1~2점(낮음)", "3점(보통)", "4~5점(높음)"];
-  const qTableRows = QUESTION_META.map((qm) => {
-    const colIdx = 17 + qm.id;
-    const converted = rows.map((r) => {
-      const raw = Number(r[colIdx]);
-      if (isNaN(raw) || raw <= 0) return 0;
-      return qm.rev ? 6 - raw : raw;
-    }).filter((v) => v > 0);
-
-    const st = calcStats_(converted);
-    const lowC = converted.filter((v) => v <= 2).length;
-    const midC = converted.filter((v) => v === 3).length;
-    const highC = converted.filter((v) => v >= 4).length;
-
-    return [
-      "Q" + qm.id, qm.area, qm.text, st.mean, st.sd,
-      lowC + "명 (" + Math.round((lowC / rows.length) * 100) + "%)",
-      midC + "명 (" + Math.round((midC / rows.length) * 100) + "%)",
-      highC + "명 (" + Math.round((highC / rows.length) * 100) + "%)"
-    ];
-  });
-
-  sheet.getRange(cursorRow, 1, 1, qHeader.length).setValues([qHeader]).setFontWeight("bold").setBackground("#1c3358").setFontColor("#ffffff").setHorizontalAlignment("center");
-  sheet.getRange(cursorRow + 1, 1, qTableRows.length, qHeader.length).setValues(qTableRows).setHorizontalAlignment("center");
-  sheet.getRange(cursorRow + 1, 2, qTableRows.length, 2).setHorizontalAlignment("left");
-
-  formatReadability_(sheet, 8, 30);
-  sheet.setRowHeight(14, 46);
-  sheet.autoResizeColumns(1, 8);
-  sheet.setColumnWidth(2, 160);
-  sheet.setColumnWidth(3, 360);
-}
-
-function appendGroupTable_(sheet, startRow, title, rows, groupColIdx) {
-  sheet.getRange(startRow, 1).setValue(title).setFontWeight("bold").setFontSize(11).setFontColor("#0f1e36");
-  const header = ["집단 구분", "응답 인원", "비율", "1. 개방·존중", "2. 교류·참여", "3. 소통자신감", "4. 차이조율", "전체 평균(5.0)"];
-  sheet.getRange(startRow + 1, 1, 1, header.length).setValues([header]).setFontWeight("bold").setBackground("#1c3358").setFontColor("#ffffff").setHorizontalAlignment("center");
-
-  const groups = {};
-  rows.forEach((r) => {
-    const key = String(r[groupColIdx] || "미기입").trim();
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(r);
-  });
-
-  const keys = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
-  const outRows = keys.map((k) => {
-    const grp = groups[k];
-    const m = (idx) => calcStats_(grp.map((x) => x[idx])).mean;
-    return [k, grp.length + "명", Math.round((grp.length / rows.length) * 100) + "%", m(8), m(10), m(12), m(14), m(16)];
-  });
-
-  sheet.getRange(startRow + 2, 1, outRows.length, header.length).setValues(outRows).setHorizontalAlignment("center");
-  sheet.getRange(startRow + 2, 1, outRows.length, 1).setHorizontalAlignment("left").setFontWeight("bold");
-  return startRow + 2 + outRows.length;
-}
-
-function getGuideByAreaAndAvg_(areaIdx, avg) {
-  const high = [
-    "강점 영역: 다문화 자조모임·지역사회 멘토 역할 연계 권장",
-    "강점 영역: 김제시 지역사회 봉사·동아리 리더 참여 권장",
-    "강점 영역: 다국어 통·번역 지원 및 신규 입국자 안내 역할 가능",
-    "강점 영역: 부부·고부 갈등 예방 워크숍 사례 나눔 적합"
-  ];
-  const mid = [
-    "양호: 한국·모국 생활문화 비교 나눔 활동 권장",
-    "양호: 관심 분야 소규모 취미·자녀양육 모임 연결",
-    "양호: 상황별 실용 한국어 회화 및 역할극 연습 권장",
-    "양호: 비폭력대화 및 문화 차이 조율 실습 권장"
-  ];
-  const low = [
-    "지원 필요: 자문화 존중 기반 상호문화 이해 기초교육 연계",
-    "지원 필요: 초기 정착 멘토링 및 소그룹 동행 프로그램 권장",
-    "지원 필요: 심리적 안전감 지지 및 생활 한국어 기초반 연계",
-    "지원 필요: 가족상담·부부소통 코칭 및 감정조율 프로그램 연계"
-  ];
-  if (avg >= 4.0) return high[areaIdx];
-  if (avg >= 3.0) return mid[areaIdx];
-  return low[areaIdx];
-}
-
-function generateComprehensiveNarrative_(row, areaScores, totSum, totAvg, totGroupAvg) {
-  const code = String(row[0] || "-");
-  const name = String(row[3] || "미기입");
-  const origin = String(row[4] || "미기입");
-  const years = String(row[5] || "미기입");
-  const grade = normalizeGrade_(totAvg);
-
-  const ranked = [...areaScores].sort((a, b) => b.avg - a.avg);
-  const strongest = ranked[0];
-  const weakest = ranked[ranked.length - 1];
-
-  const diffFromGroup = Number((totAvg - totGroupAvg).toFixed(2));
-  const diffText = diffFromGroup > 0
-    ? `전체 평균(${totGroupAvg.toFixed(2)}점)보다 +${diffFromGroup.toFixed(2)}점 높음`
-    : (diffFromGroup < 0
-      ? `전체 평균(${totGroupAvg.toFixed(2)}점)보다 ${diffFromGroup.toFixed(2)}점 낮음`
-      : `전체 평균(${totGroupAvg.toFixed(2)}점)과 동일`);
-
-  const statusSummary = totAvg >= 4.0
-    ? "문화적 다양성을 수용하고 지역사회·가족 관계 속에서 주체적으로 소통하는 역량이 전반적으로 매우 안정적입니다."
-    : (totAvg >= 3.0
-      ? "일상생활 적응과 상호문화 이해의 기본 틀이 갖추어져 있으나, 특정 상황이나 세부 영역에서 점수 편차가 나타납니다."
-      : "새로운 문화 환경이나 의사소통·관계 형성 과정에서 심리적 부담이나 긴장을 크게 느끼는 단계로, 세심한 초기 지원이 필요합니다.");
-
-  const actionPlan = weakest.avg < 3.0
-    ? `특히 가장 낮은 '${weakest.label}'(${weakest.avg.toFixed(2)}점) 영역을 중심으로 1:1 상담 및 소그룹 맞춤 프로그램을 우선 연계하고, 강점인 '${strongest.label}'(${strongest.avg.toFixed(2)}점) 역량을 활용해 자신감을 북돋아 주시기 바랍니다.`
-    : `가장 높은 '${strongest.label}'(${strongest.avg.toFixed(2)}점) 영역을 강점으로 살려 자조모임·지역활동 참여를 넓히고, 상대적으로 낮은 '${weakest.label}'(${weakest.avg.toFixed(2)}점) 영역을 보완하는 활동을 병행해 보세요.`;
-
-  return `[${code} · ${name} (${origin}, 거주 ${years}) 종합 분석] ` +
-    `총점 ${totSum}/100점, 평균 ${totAvg.toFixed(2)}점('${grade}' 수준, ${diffText}). ` +
-    `${statusSummary} ${actionPlan}`;
-}
-
-function buildIndividualSheet_(rows) {
-  const sheet = getOrCreateSheet_(SHEET_INDIV);
-  sheet.clear();
-
-  const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
-  sheet.getRange("A1").setValue(ORG_TITLE + " — 기록된 전 응답자 개인별 종합 분석").setFontSize(14).setFontWeight("bold").setFontColor("#0f1e36");
-  sheet.getRange("A2").setValue("갱신 일시: " + nowStr + "  |  기록된 총 인원: " + rows.length + "명").setFontColor("#475569");
-
-  if (!rows.length) {
-    sheet.getRange("A4").setValue("아직 '설문응답' 시트에 기록된 데이터가 없습니다.");
-    formatReadability_(sheet, 7, 32);
-    sheet.autoResizeColumns(1, 7);
-    return;
-  }
-
-  const groupAreaMeans = {};
-  AREA_SPECS.forEach((sp) => {
-    groupAreaMeans[sp.key] = calcStats_(rows.map((r) => r[sp.avgIdx])).mean;
-  });
-  const totGroupAvg = calcStats_(rows.map((r) => r[16])).mean;
-
-  sheet.getRange("A4").setValue("1. 기록된 전 응답자 개인별 요약 목록 (총 " + rows.length + "명)").setFontWeight("bold").setFontSize(11).setFontColor("#0f1e36");
-  const rosterHeader = [
-    "응답번호", "성명/이니셜", "출신국가", "거주기간",
-    "1. 개방·존중", "2. 교류·참여", "3. 소통자신감", "4. 차이조율",
-    "총점(/100)", "평균(/5.0)", "수준", "강점 / 우선지원 영역"
-  ];
-  sheet.getRange(5, 1, 1, rosterHeader.length).setValues([rosterHeader]).setFontWeight("bold").setBackground("#0f1e36").setFontColor("#ffffff").setHorizontalAlignment("center");
-
-  const rosterRows = rows.map((r) => {
-    const aList = AREA_SPECS.map((sp) => ({
-      short: sp.short,
-      avg: Number(Number(r[sp.avgIdx] || 0).toFixed(2))
-    }));
-    const sorted = [...aList].sort((a, b) => b.avg - a.avg);
-    const tAvg = Number(Number(r[16] || 0).toFixed(2));
-    return [
-      String(r[0] || ""),
-      String(r[3] || "미기입"),
-      String(r[4] || "미기입"),
-      String(r[5] || "미기입"),
-      aList[0].avg,
-      aList[1].avg,
-      aList[2].avg,
-      aList[3].avg,
-      Number(r[15] || 0),
-      tAvg,
-      normalizeGrade_(tAvg),
-      `강점: ${sorted[0].short}(${sorted[0].avg.toFixed(2)}) / 보완: ${sorted[sorted.length - 1].short}(${sorted[sorted.length - 1].avg.toFixed(2)})`
-    ];
-  });
-
-  sheet.getRange(6, 1, rosterRows.length, rosterHeader.length).setValues(rosterRows).setHorizontalAlignment("center");
-  sheet.getRange(6, 2, rosterRows.length, 1).setHorizontalAlignment("left").setFontWeight("bold");
-  sheet.getRange(6, 12, rosterRows.length, 1).setHorizontalAlignment("left");
-
-  let curRow = 6 + rosterRows.length + 2;
-  const rowHeightsMap = {};
-  rowHeightsMap[1] = 38;
-  for (let rIdx = 6; rIdx < 6 + rosterRows.length; rIdx++) {
-    rowHeightsMap[rIdx] = 30;
-  }
-
-  rows.forEach((r, idx) => {
-    const code = String(r[0] || "-");
-    const dtFormatted = r[1] instanceof Date
-      ? Utilities.formatDate(r[1], Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm")
-      : String(r[1] || "-");
-    const name = String(r[3] || "미기입");
-    const origin = String(r[4] || "미기입");
-    const years = String(r[5] || "미기입");
-    const langCode = String(r[2] || "-");
-    const wave = String(r[6] || "일반 진단");
-
-    const areaScores = AREA_SPECS.map((sp, aIdx) => ({
-      idx: aIdx,
-      key: sp.key,
-      label: sp.label,
-      sum: Number(Number(r[sp.sumIdx] || 0).toFixed(1)),
-      avg: Number(Number(r[sp.avgIdx] || 0).toFixed(2))
-    }));
-
-    const totSum = Number(r[15] || 0);
-    const totAvg = Number(Number(r[16] || 0).toFixed(2));
-    const totGrade = normalizeGrade_(totAvg);
-
-    sheet.getRange(curRow, 1).setValue(`2-${idx + 1}. [${code}] ${name} 님 개인 종합 분석`).setFontWeight("bold").setFontSize(11).setFontColor("#0f1e36").setBackground("#f8f2e4");
-    sheet.getRange(curRow, 1, 1, 7).merge();
-    rowHeightsMap[curRow] = 34;
-    curRow += 1;
-
-    const infoHdr = ["응답번호", "성명/이니셜", "출신국가/지역", "한국거주기간", "응답언어", "조사구분", "제출일시"];
-    sheet.getRange(curRow, 1, 1, 7).setValues([infoHdr]).setFontWeight("bold").setBackground("#1c3358").setFontColor("#ffffff").setHorizontalAlignment("center");
-    rowHeightsMap[curRow] = 28;
-    curRow += 1;
-
-    sheet.getRange(curRow, 1, 1, 7).setValues([[code, name, origin, years, langCode, wave, dtFormatted]]).setHorizontalAlignment("center").setFontWeight("bold");
-    rowHeightsMap[curRow] = 28;
-    curRow += 1;
-
-    const compHdr = ["측정 영역", "개인 합계(/25)", "개인 평균(/5.0)", "전체 평균(/5.0)", "전체 대비 차이", "개인 수준", "상담·프로그램 연계 방향"];
-    sheet.getRange(curRow, 1, 1, 7).setValues([compHdr]).setFontWeight("bold").setBackground("#0f1e36").setFontColor("#ffffff").setHorizontalAlignment("center");
-    rowHeightsMap[curRow] = 28;
-    curRow += 1;
-
-    const compBody = areaScores.map((as) => {
-      const gAvg = groupAreaMeans[as.key];
-      const diff = Number((as.avg - gAvg).toFixed(2));
-      const diffStr = (diff > 0 ? "+" : "") + diff.toFixed(2);
-      return [
-        as.label, as.sum, as.avg, gAvg, diffStr, normalizeGrade_(as.avg), getGuideByAreaAndAvg_(as.idx, as.avg)
+    document.getElementById("btnCsv").addEventListener("click", () => {
+      if (!lastResult) return;
+      const r = lastResult;
+      const cols = [
+        "언어", "성명", "출신국가", "거주기간", "조사구분",
+        "개방존중_점수", "개방존중_평균",
+        "교류참여_점수", "교류참여_평균",
+        "소통자신감_점수", "소통자신감_평균",
+        "차이조율_점수", "차이조율_평균",
+        "총점", "전체평균", "수준"
       ];
+      const vals = [
+        r.lang, r.name, r.origin, r.years, r.wave,
+        r.sums.openness, r.avgs.openness.toFixed(2),
+        r.sums.engagement, r.avgs.engagement.toFixed(2),
+        r.sums.confidence, r.avgs.confidence.toFixed(2),
+        r.sums.coordination, r.avgs.coordination.toFixed(2),
+        r.totalPts, r.totalAvg, r.totalGrade
+      ];
+      const csv = "\uFEFF" + cols.join(",") + "\n" + vals.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gimje_intercultural_survey_${r.name}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     });
 
-    const totDiff = Number((totAvg - totGroupAvg).toFixed(2));
-    const totDiffStr = (totDiff > 0 ? "+" : "") + totDiff.toFixed(2);
-    const totGuide = totAvg >= 4.0
-      ? "전반적 역량 우수 — 지역사회 리더 및 자조모임 촉진자 추천"
-      : (totAvg >= 3.0
-        ? "안정적 적응 단계 — 상대적으로 낮은 1개 영역 집중 보완"
-        : "초기 집중 지원 대상 — 개별 상담 및 소그룹 정서 지지 우선");
-
-    compBody.push(["전체 종합 (20문항)", totSum + " / 100", totAvg, totGroupAvg, totDiffStr, totGrade, totGuide]);
-
-    sheet.getRange(curRow, 1, compBody.length, 7).setValues(compBody).setHorizontalAlignment("center");
-    sheet.getRange(curRow, 1, compBody.length, 1).setHorizontalAlignment("left").setFontWeight("bold");
-    sheet.getRange(curRow, 7, compBody.length, 1).setHorizontalAlignment("left");
-    sheet.getRange(curRow + compBody.length - 1, 1, 1, 7).setFontWeight("bold").setBackground("#fdfcf9");
-
-    for (let k = 0; k < compBody.length; k++) {
-      rowHeightsMap[curRow + k] = 32;
-    }
-    curRow += compBody.length;
-
-    const narrative = generateComprehensiveNarrative_(r, areaScores, totSum, totAvg, totGroupAvg);
-    sheet.getRange(curRow, 1).setValue(narrative).setFontWeight("bold").setBackground("#e7f5ee").setFontColor("#175e43").setHorizontalAlignment("left");
-    sheet.getRange(curRow, 1, 1, 7).merge();
-    rowHeightsMap[curRow] = 58;
-    curRow += 1;
-
-    const qHdr = ["문항", "영역", "문항 내용", "원응답(1~5)", "환산점수", "전체 평균", "비고"];
-    sheet.getRange(curRow, 1, 1, 7).setValues([qHdr]).setFontWeight("bold").setBackground("#243b64").setFontColor("#ffffff").setHorizontalAlignment("center");
-    rowHeightsMap[curRow] = 28;
-    curRow += 1;
-
-    const qRows = QUESTION_META.map((qm) => {
-      const colIdx = 17 + qm.id;
-      const rawVal = Number(r[colIdx] || 0);
-      const convVal = rawVal > 0 ? (qm.rev ? 6 - rawVal : rawVal) : 0;
-      const convertedAll = rows.map((x) => {
-        const v = Number(x[colIdx]);
-        if (isNaN(v) || v <= 0) return 0;
-        return qm.rev ? 6 - v : v;
-      }).filter((v) => v > 0);
-      const gQAvg = calcStats_(convertedAll).mean;
-      const note = convVal <= 2 ? "집중 관심 필요" : (convVal >= 4 ? "양호/강점" : "보통");
-      return ["Q" + qm.id, qm.area, qm.text, rawVal, convVal, gQAvg, note];
-    });
-
-    sheet.getRange(curRow, 1, qRows.length, 7).setValues(qRows).setHorizontalAlignment("center");
-    sheet.getRange(curRow, 2, qRows.length, 2).setHorizontalAlignment("left");
-    for (let qIdx = 0; qIdx < qRows.length; qIdx++) {
-      rowHeightsMap[curRow + qIdx] = 28;
-    }
-    curRow += qRows.length + 2;
-  });
-
-  const lastRow = sheet.getLastRow();
-  const maxCols = Math.max(12, sheet.getLastColumn());
-  sheet.getRange(1, 1, lastRow, maxCols).setWrap(true).setVerticalAlignment("middle");
-
-  for (let rNum = 1; rNum <= lastRow; rNum++) {
-    sheet.setRowHeight(rNum, rowHeightsMap[rNum] || 28);
-  }
-
-  sheet.autoResizeColumns(1, maxCols);
-  sheet.setColumnWidth(2, 145);
-  sheet.setColumnWidth(3, 350);
-  sheet.setColumnWidth(7, 390);
-  sheet.setColumnWidth(12, 240);
-}
-
-function buildGuideSheet_() {
-  const sheet = getOrCreateSheet_(SHEET_GUIDE);
-  sheet.clear();
-
-  sheet.getRange("A1").setValue(ORG_TITLE + " — 결과 해석 및 프로그램 연계 기준").setFontSize(14).setFontWeight("bold").setFontColor("#0f1e36");
-  const guideRows = [
-    ["구분", "점수 기준 (5.0 만점)", "해석 기준", "김제시가족센터 프로그램 연계 방안"],
-    ["높음", "4.00 ~ 5.00점", "타문화 수용성과 소통·조율 역량이 안정적으로 형성된 상태", "다문화 자조모임 리더, 신규 입국 결혼이민자 멘토, 지역사회 나눔 활동 연계"],
-    ["보통", "3.00 ~ 3.99점", "일상 적응은 원활하나 특정 상황(갈등·낯선 모임)에서 편차가 나타나는 상태", "영역별 맞춤 소그룹 교육(부부소통, 실용 한국어, 문화이해 워크숍) 연계"],
-    ["보완 필요", "1.00 ~ 2.99점", "언어·문화적 장벽이나 심리적 위축으로 관계 형성과 소통에 부담이 큰 상태", "1:1 초기 정착 상담, 통·번역 동행 지원, 소규모 정서 지지 모임 우선 배치"]
-  ];
-  sheet.getRange(3, 1, guideRows.length, 4).setValues(guideRows);
-  sheet.getRange(3, 1, 1, 4).setFontWeight("bold").setBackground("#0f1e36").setFontColor("#ffffff").setHorizontalAlignment("center");
-  sheet.getRange(4, 1, 3, 2).setHorizontalAlignment("center").setFontWeight("bold");
-
-  formatReadability_(sheet, 4, 42);
-  sheet.autoResizeColumns(1, 4);
-  sheet.setColumnWidth(3, 330);
-  sheet.setColumnWidth(4, 400);
-}
-
-function clearAllResponsesAndRefresh() {
-  const sheet = ensureRawSheet_();
-  const lastRow = sheet.getLastRow();
-  if (lastRow > 1) {
-    sheet.getRange(2, 1, lastRow - 1, Math.max(RAW_HEADERS.length, sheet.getLastColumn())).clearContent();
-  }
-  recalculateFromRecordedResponses();
-}
-
-function insertSampleRowsForTest() {
-  const sheet = ensureRawSheet_();
-  const samples = [
-    { lang: "vi", name: "응우옌OO", origin: "베트남", years: "2~5년", wave: "일반 진단", q: [4,4,5,2,4, 3,4,2,4,3, 3,3,4,3,4, 2,4,4,4,2] },
-    { lang: "tl", name: "마리아OO", origin: "필리핀", years: "6~10년", wave: "일반 진단", q: [5,4,5,1,5, 4,5,2,5,4, 4,2,4,4,4, 2,5,5,4,1] },
-    { lang: "zh", name: "왕OO", origin: "중국", years: "10년 초과", wave: "일반 진단", q: [4,4,4,2,4, 4,4,2,4,4, 5,2,4,4,4, 3,4,4,4,2] },
-    { lang: "km", name: "속OO", origin: "캄보디아", years: "2년 미만", wave: "일반 진단", q: [3,4,4,3,4, 2,3,4,3,3, 2,4,3,2,3, 3,3,4,3,3] },
-    { lang: "mn", name: "바트OO", origin: "몽골", years: "2~5년", wave: "일반 진단", q: [4,5,4,2,4, 3,3,3,4,3, 3,3,3,3,4, 2,4,4,3,2] }
-  ];
-
-  samples.forEach((s) => {
-    const nextSeq = Math.max(1, sheet.getLastRow());
-    const respCode = "KJ-" + Utilities.formatString("%03d", nextSeq);
-    const ansMap = {};
-    s.q.forEach((v, i) => { ansMap[i + 1] = v; });
-    const sc = scoreFromRawAnswers_(ansMap);
-
-    sheet.appendRow([
-      respCode, new Date(), s.lang, s.name, s.origin, s.years, s.wave,
-      sc.s1, sc.a1,
-      sc.s2, sc.a2,
-      sc.s3, sc.a3,
-      sc.s4, sc.a4,
-      sc.totalPts, sc.totalAvg, sc.grade,
-      ...sc.qVals
-    ]);
-  });
-
-  recalculateFromRecordedResponses();
-}
+    renderForm();
+  </script>
+</body>
+</html>
