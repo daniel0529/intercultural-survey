@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>결혼이민자 대상 상호문화 측정 설문 및 결과표</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-light: #eff6ff;
+      --border: #cbd5e1;
+      --bg: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --success: #15803d;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.55rem;
+      color: var(--primary);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0 0 16px;
+      font-size: 0.96rem;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .meta-item label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .meta-item input, .meta-item select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .scale-legend {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+    .question-row {
+      padding: 14px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .question-row:last-child {
+      border-bottom: none;
+    }
+    .q-text {
+      font-weight: 600;
+      margin-bottom: 10px;
+      font-size: 0.98rem;
+    }
+    .q-domain {
+      display: inline-block;
+      font-size: 0.78rem;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .opt-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      background: #fff;
+      transition: all 0.15s ease;
+    }
+    .opt-label:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .opt-label input[type="radio"] {
+      accent-color: var(--primary);
+      transform: scale(1.1);
+    }
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    button {
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    #resultSection {
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.93rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: center;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    td.left, th.left {
+      text-align: left;
+    }
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .badge-high { color: var(--success); font-weight: 700; }
+    .badge-mid { color: var(--primary); font-weight: 700; }
+    .badge-low { color: var(--warn); font-weight: 700; }
+    .error-msg {
+      color: #dc2626;
+      font-weight: 700;
+      margin-top: 10px;
+      display: none;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #999; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>결혼이민자 대상 상호문화 측정 설문지</h1>
+      <p class="subtitle">
+        본 설문은 한국 생활과 지역사회·가족 관계 속에서 경험하는 문화적 개방성, 교류 의지, 소통 자신감, 차이 조율 역량을 파악하기 위한 자가진단 도구입니다. (총 20문항 · 5점 척도)
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <label for="respName">응답자 이름(또는 이니셜)</label>
+          <input type="text" id="respName" placeholder="예: 홍길동 / 익명1" />
+        </div>
+        <div class="meta-item">
+          <label for="respCountry">출신 국가/지역</label>
+          <input type="text" id="respCountry" placeholder="예: 베트남, 중국, 필리핀 등" />
+        </div>
+        <div class="meta-item">
+          <label for="respStay">한국 거주 기간</label>
+          <select id="respStay">
+            <option value="">선택하세요</option>
+            <option value="2년 미만">2년 미만</option>
+            <option value="2~5년">2~5년</option>
+            <option value="6~10년">6~10년</option>
+            <option value="10년 초과">10년 초과</option>
+          </select>
+        </div>
+        <div class="meta-item">
+          <label for="respStage">조사 시점</label>
+          <select id="respStage">
+            <option value="단일 조사">단일 조사</option>
+            <option value="사전 조사">사전 조사</option>
+            <option value="사후 조사">사후 조사</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <h2>설문 문항 응답 (20문항)</h2>
+      <div class="scale-legend">
+        <strong>응답 기준:</strong> &nbsp;
+        1 = 전혀 그렇지 않다 &nbsp;|&nbsp;
+        2 = 그렇지 않다 &nbsp;|&nbsp;
+        3 = 보통이다 &nbsp;|&nbsp;
+        4 = 그렇다 &nbsp;|&nbsp;
+        5 = 매우 그렇다
+      </div>
+
+      <form id="surveyForm">
+        <div id="questionsContainer"></div>
+        <div id="errorMsg" class="error-msg">아직 응답하지 않은 문항이 있습니다. 모든 20개 문항에 체크해 주세요.</div>
+        <div class="btn-bar">
+          <button type="submit" class="btn-primary">결과표 생성하기</button>
+          <button type="button" class="btn-secondary" id="fillSampleBtn">예시 응답 채우기</button>
+          <button type="reset" class="btn-secondary" id="resetBtn">초기화</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="resultSection">
+      <h2>상호문화 측정 결과표</h2>
+      <div id="metaSummary" class="subtitle"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th class="left">측정 영역 (각 5문항)</th>
+            <th>점수 (만점 25점)</th>
+            <th>문항 평균 (5.0점)</th>
+            <th>수준 판정</th>
+            <th class="left">영역별 해석 요약</th>
+          </tr>
+        </thead>
+        <tbody id="domainTableBody"></tbody>
+        <tfoot>
+          <tr>
+            <th class="left">전체 합계 (총 20문항)</th>
+            <th id="totalScoreCell">-</th>
+            <th id="totalAvgCell">-</th>
+            <th id="totalLevelCell">-</th>
+            <th class="left" id="totalGuideCell">-</th>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="summary-box" id="interpretationBox"></div>
+
+      <div class="btn-bar no-print">
+        <button type="button" class="btn-outline" id="downloadCsvBtn">결과 CSV 내려받기</button>
+        <button type="button" class="btn-outline" onclick="window.print()">결과표 인쇄 / PDF 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DOMAINS = {
+      openness: {
+        name: "1. 문화적 개방·존중",
+        highTip: "자문화와 타문화의 차이를 균형 있게 인정하며 개방적인 태도를 보입니다.",
+        midTip: "기본적인 존중 태도를 갖추었으나 특정 관습이나 가치관 차이에선 신중한 편입니다.",
+        lowTip: "익숙한 기준을 우선시하는 경향이 있으므로 서로의 생활 문화를 나누는 안전한 접점이 필요합니다."
+      },
+      engagement: {
+        name: "2. 교류·참여 의지",
+        highTip: "가족·이웃·지역사회 활동에 적극적으로 다가가며 관계 형성 의지가 높습니다.",
+        midTip: "관심은 있으나 상황이나 분위기에 따라 참여 여부를 신중하게 결정하는 편입니다.",
+        lowTip: "낯선 모임이나 교류 자리에서 위축되거나 망설이기 쉬우므로 소규모·동행형 참여부터 권합니다."
+      },
+      confidence: {
+        name: "3. 소통 자신감·정서 여유",
+        highTip: "언어·문화 차이로 인한 긴장이나 실수 앞에서도 비교적 차분하게 소통을 이어갑니다.",
+        midTip: "익숙한 상황에선 소통이 원활하지만 새로운 상황이나 오해 앞에서는 긴장이 생길 수 있습니다.",
+        lowTip: "소통 중 당황하거나 위축되기 쉬우므로 '틀려도 괜찮다'는 심리적 안전감과 쉬운 표현 연습이 도움이 됩니다."
+      },
+      coordination: {
+        name: "4. 문화적 맥락·차이 조율",
+        highTip: "말과 행동의 맥락을 살피며 '다름'을 기준으로 차분히 조율하고 대화하려는 힘이 큽니다.",
+        midTip: "차이를 이해하려 노력하지만 갈등이나 피로가 쌓일 때는 단정이나 회피가 나타날 수 있습니다.",
+        lowTip: "오해 상황에서 지레짐작하거나 대화를 멈추기 쉬우므로 '사실 확인 질문'과 조율 연습이 효과적입니다."
+      }
+    };
+
+    // reverse: true인 문항은 6 - score로 역채점
+    const QUESTIONS = [
+      { id: 1, domain: "openness", text: "나는 한국 문화와 내 고향 문화의 차이를 자연스럽게 인정한다.", reverse: false },
+      { id: 2, domain: "openness", text: "나는 한국 사회의 생활 방식이나 관습을 편견 없이 알아가려 한다.", reverse: false },
+      { id: 3, domain: "openness", text: "나는 나와 생각이 다른 사람이라도 그 사람의 배경을 존중하려 한다.", reverse: false },
+      { id: 4, domain: "openness", text: "나는 내 고향의 방식만이 가장 옳다고 생각한다.", reverse: true },
+      { id: 5, domain: "openness", text: "나는 서로 다른 문화가 함께 어우러지는 것이 좋은 일이라고 생각한다.", reverse: false },
+
+      { id: 6, domain: "engagement", text: "나는 이웃이나 지역사회 모임, 행사에 참여하는 것을 즐긴다.", reverse: false },
+      { id: 7, domain: "engagement", text: "나는 한국 사람이나 다른 나라 출신 사람들과 먼저 인사를 나누는 편이다.", reverse: false },
+      { id: 8, domain: "engagement", text: "나는 낯선 사람들과 어울리는 자리가 생기면 피하고 싶어진다.", reverse: true },
+      { id: 9, domain: "engagement", text: "나는 가족이나 이웃과 함께 어울리며 새로운 관계를 만드는 데 관심이 있다.", reverse: false },
+      { id: 10, domain: "engagement", text: "나는 지역사회 활동이나 교육 프로그램에 참여해 보려 노력한다.", reverse: false },
+
+      { id: 11, domain: "confidence", text: "나는 한국어 표현이 완벽하지 않아도 내 마음을 전하려고 시도한다.", reverse: false },
+      { id: 12, domain: "confidence", text: "나는 문화 차이로 오해가 생길 것 같으면 쉽게 당황하거나 위축된다.", reverse: true },
+      { id: 13, domain: "confidence", text: "나는 상대가 내 말을 잘 이해하지 못해도 차분하게 다시 설명하려 한다.", reverse: false },
+      { id: 14, domain: "confidence", text: "나는 낯선 문화적 상황에서도 지나치게 긴장하지 않고 버틸 수 있다.", reverse: false },
+      { id: 15, domain: "confidence", text: "나는 소통 과정에서 실수를 하더라도 스스로를 과하게 탓하지 않는다.", reverse: false },
+
+      { id: 16, domain: "coordination", text: "나는 한국 사람이나 가족의 행동이 낯설 때 이유를 묻기보다 단정 짓는다.", reverse: true },
+      { id: 17, domain: "coordination", text: "나는 상대의 말뿐 아니라 표정이나 상황 맥락을 함께 살피려 한다.", reverse: false },
+      { id: 18, domain: "coordination", text: "나는 나와 다른 방식이 나왔을 때 '틀림'이 아니라 '다름'으로 보려 한다.", reverse: false },
+      { id: 19, domain: "coordination", text: "나는 의견이나 생활 습관이 다를 때 서로 맞춰갈 방법을 찾으려 한다.", reverse: false },
+      { id: 20, domain: "coordination", text: "나는 문화 차이로 갈등이 생길 때 대화를 포기하고 닫아버리는 편이다.", reverse: true }
+    ];
+
+    const SCALE_LABELS = [
+      { val: 1, label: "1점 (전혀 아님)" },
+      { val: 2, label: "2점 (아님)" },
+      { val: 3, label: "3점 (보통)" },
+      { val: 4, label: "4점 (그렇다)" },
+      { val: 5, label: "5점 (매우 그렇다)" }
+    ];
+
+    const questionsContainer = document.getElementById("questionsContainer");
+    QUESTIONS.forEach((q) => {
+      const row = document.createElement("div");
+      row.className = "question-row";
+      const domainShort = DOMAINS[q.domain].name.replace(/^\d+\.\s*/, "");
+      const revTag = q.reverse ? ` <span style="color:#b45309;font-size:0.82rem;">[역채점]</span>` : "";
+
+      const optsHtml = SCALE_LABELS.map(
+        (s) => `
+          <label class="opt-label">
+            <input type="radio" name="q${q.id}" value="${s.val}" />
+            <span>${s.label}</span>
+          </label>
+        `
+      ).join("");
+
+      row.innerHTML = `
+        <div class="q-text">
+          <span class="q-domain">${domainShort}</span>
+          ${q.id}. ${q.text}${revTag}
+        </div>
+        <div class="options">${optsHtml}</div>
+      `;
+      questionsContainer.appendChild(row);
+    });
+
+    function getLevelInfo(avg) {
+      if (avg >= 4.0) return { label: "높음 (적극·양호)", cls: "badge-high" };
+      if (avg >= 3.0) return { label: "보통 (균형 탐색)", cls: "badge-mid" };
+      return { label: "보완 필요 (지원 권장)", cls: "badge-low" };
+    }
+
+    let lastResultData = null;
+
+    document.getElementById("surveyForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const errorMsg = document.getElementById("errorMsg");
+
+      const rawAnswers = {};
+      const scoredAnswers = {};
+      const domainSums = { openness: 0, engagement: 0, confidence: 0, coordination: 0 };
+
+      for (const q of QUESTIONS) {
+        const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+        if (!checked) {
+          errorMsg.style.display = "block";
+          errorMsg.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        const raw = Number(checked.value);
+        const scored = q.reverse ? 6 - raw : raw;
+        rawAnswers[`Q${q.id}`] = raw;
+        scoredAnswers[`Q${q.id}`] = scored;
+        domainSums[q.domain] += scored;
+      }
+
+      errorMsg.style.display = "none";
+
+      const name = document.getElementById("respName").value.trim() || "미기입";
+      const country = document.getElementById("respCountry").value.trim() || "미기입";
+      const stay = document.getElementById("respStay").value || "미기입";
+      const stage = document.getElementById("respStage").value || "단일 조사";
+
+      document.getElementById("metaSummary").textContent =
+        `응답자: ${name} | 출신 국가/지역: ${country} | 거주 기간: ${stay} | 구분: ${stage}`;
+
+      const tbody = document.getElementById("domainTableBody");
+      tbody.innerHTML = "";
+
+      let totalScore = 0;
+      const domainRowsForCsv = {};
+      const rankedDomains = [];
+
+      Object.keys(DOMAINS).forEach((key) => {
+        const sum = domainSums[key];
+        totalScore += sum;
+        const avg = sum / 5;
+        const level = getLevelInfo(avg);
+        const tip = avg >= 4.0 ? DOMAINS[key].highTip : avg >= 3.0 ? DOMAINS[key].midTip : DOMAINS[key].lowTip;
+
+        domainRowsForCsv[key] = { sum, avg: avg.toFixed(2), level: level.label };
+        rankedDomains.push({ key, name: DOMAINS[key].name, sum, avg });
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="left"><strong>${DOMAINS[key].name}</strong></td>
+          <td><strong>${sum}</strong> / 25점</td>
+          <td>${avg.toFixed(2)}</td>
+          <td><span class="${level.cls}">${level.label}</span></td>
+          <td class="left">${tip}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const totalAvg = totalScore / 20;
+      const totalLevel = getLevelInfo(totalAvg);
+
+      document.getElementById("totalScoreCell").textContent = `${totalScore} / 100점`;
+      document.getElementById("totalAvgCell").textContent = totalAvg.toFixed(2);
+      document.getElementById("totalLevelCell").innerHTML = `<span class="${totalLevel.cls}">${totalLevel.label}</span>`;
+
+      let overallComment = "";
+      if (totalAvg >= 4.0) {
+        overallComment = "문화적 차이를 수용하고 소통·교류를 이어가는 역량이 전반적으로 높습니다.";
+      } else if (totalAvg >= 3.0) {
+        overallComment = "기본적인 적응과 수용 태도가 형성되어 있으며, 낮은 영역을 중심으로 맞춤 지원이 유효합니다.";
+      } else {
+        overallComment = "낯선 환경이나 소통 과정에서 부담을 느끼는 편이므로 단계적 교류와 심리적 지지가 필요합니다.";
+      }
+      document.getElementById("totalGuideCell").textContent = overallComment;
+
+      rankedDomains.sort((a, b) => b.sum - a.sum);
+      const strongest = rankedDomains[0];
+      const weakest = rankedDomains[rankedDomains.length - 1];
+
+      document.getElementById("interpretationBox").innerHTML = `
+        <strong>종합 요약 및 맞춤 지원 포인트</strong><br/>
+        • <strong>강점 영역:</strong> ${strongest.name} (${strongest.sum}/25점, 평균 ${strongest.avg.toFixed(2)})<br/>
+        • <strong>우선 보완·지원 영역:</strong> ${weakest.name} (${weakest.sum}/25점, 평균 ${weakest.avg.toFixed(2)})<br/>
+        • <strong>활용 안내:</strong> 개인별 점수 우열보다 상담·교육 프로그램 연계(한국어·소통 코칭, 가족·이웃 교류 모임, 갈등 조율 지원)의 기초 자료로 활용해 주세요.
+      `;
+
+      lastResultData = {
+        name, country, stay, stage,
+        totalScore, totalAvg: totalAvg.toFixed(2), totalLevel: totalLevel.label,
+        domainRowsForCsv, rawAnswers, scoredAnswers
+      };
+
+      const resultSection = document.getElementById("resultSection");
+      resultSection.style.display = "block";
+      resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("fillSampleBtn").addEventListener("click", () => {
+      const sample = [4, 4, 5, 2, 4, 3, 4, 2, 4, 3, 4, 2, 3, 4, 4, 2, 4, 4, 4, 2];
+      QUESTIONS.forEach((q, idx) => {
+        const val = sample[idx];
+        const radio = document.querySelector(`input[name="q${q.id}"][value="${val}"]`);
+        if (radio) radio.checked = true;
+      });
+      document.getElementById("errorMsg").style.display = "none";
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("errorMsg").style.display = "none";
+      document.getElementById("resultSection").style.display = "none";
+      lastResultData = null;
+    });
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      if (!lastResultData) return;
+      const d = lastResultData;
+      const headers = [
+        "이름", "출신국가", "거주기간", "조사시점",
+        "개방존중_점수", "개방존중_평균", "개방존중_수준",
+        "교류참여_점수", "교류참여_평균", "교류참여_수준",
+        "소통자신감_점수", "소통자신감_평균", "소통자신감_수준",
+        "차이조율_점수", "차이조율_평균", "차이조율_수준",
+        "총점", "전체평균", "전체수준"
+      ];
+      const row = [
+        d.name, d.country, d.stay, d.stage,
+        d.domainRowsForCsv.openness.sum, d.domainRowsForCsv.openness.avg, d.domainRowsForCsv.openness.level,
+        d.domainRowsForCsv.engagement.sum, d.domainRowsForCsv.engagement.avg, d.domainRowsForCsv.engagement.level,
+        d.domainRowsForCsv.confidence.sum, d.domainRowsForCsv.confidence.avg, d.domainRowsForCsv.confidence.level,
+        d.domainRowsForCsv.coordination.sum, d.domainRowsForCsv.coordination.avg, d.domainRowsForCsv.coordination.level,
+        d.totalScore, d.totalAvg, d.totalLevel
+      ];
+
+      const csvContent = "\uFEFF" + [headers.join(","), row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `상호문화_설문결과_${d.name}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
