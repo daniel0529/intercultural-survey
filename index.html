@@ -50,7 +50,6 @@
       margin: 0 auto;
     }
 
-    /* 상단 언어 스위처 */
     .topbar {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(10px);
@@ -128,7 +127,6 @@
       box-shadow: 0 4px 12px rgba(22, 38, 66, 0.18);
     }
 
-    /* 메인 카드 */
     .panel {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -201,7 +199,6 @@
       background: #fff;
     }
 
-    /* 진행률 표시 */
     .progress-wrap {
       position: sticky;
       top: 10px;
@@ -271,7 +268,6 @@
       margin-bottom: 18px;
     }
 
-    /* 문항 카드 */
     .q-card {
       padding: 18px 0;
       border-bottom: 1px solid var(--line);
@@ -428,7 +424,13 @@
       font-size: 0.9rem;
     }
 
-    /* 결과 섹션 */
+    .sync-status {
+      margin-top: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
     #resultPanel {
       display: none;
     }
@@ -599,7 +601,6 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- 언어 전환 바 -->
     <header class="topbar no-print">
       <div class="topbar-head">
         <span class="brand-tag">Intercultural Competence · 9 Languages</span>
@@ -621,12 +622,11 @@
       </div>
     </header>
 
-    <!-- 타이틀 및 응답자 정보 -->
     <section class="panel">
-      <span class="hero-kicker" id="uiKicker">SELF-ASSESSMENT · 20 ITEMS</span>
+      <span class="hero-kicker" id="uiKicker">SELF-ASSESSMENT · 20 ITEMS · 5-POINT SCALE</span>
       <h1 id="uiTitle">결혼이민자 대상 상호문화 역량 측정 설문</h1>
       <p class="lead" id="uiLead">
-        한국 생활과 가족·이웃·지역사회 관계에서 나타나는 문화적 개방성, 교류 의지, 소통 자신감, 차이 조율 역량을 살피는 20문항(5점 척도) 자가진단입니다.
+        한국 생활과 가족·이웃·지역사회 관계에서 나타나는 문화적 개방성, 교류 의지, 소통 자신감, 차이 조율 역량을 살피는 자가진단입니다.
       </p>
 
       <div class="meta-grid">
@@ -659,7 +659,6 @@
       </div>
     </section>
 
-    <!-- 실시간 진행률 바 -->
     <div class="progress-wrap no-print">
       <div class="progress-meta">
         <span id="uiProgressLabel">응답 진행률</span>
@@ -670,7 +669,6 @@
       </div>
     </div>
 
-    <!-- 설문 문항 패널 -->
     <section class="panel no-print">
       <h2 class="section-title" id="uiQuestionsTitle">설문 문항</h2>
       <div class="scale-bar" id="uiScaleBar"></div>
@@ -686,10 +684,10 @@
       </form>
     </section>
 
-    <!-- 결과표 패널 -->
     <section class="panel" id="resultPanel">
       <h2 class="section-title" id="uiResultTitle">상호문화 역량 진단 결과표</h2>
-      <p class="lead" id="uiMetaLine" style="margin-bottom:14px;"></p>
+      <p class="lead" id="uiMetaLine" style="margin-bottom:6px;"></p>
+      <div class="sync-status no-print" id="syncStatus"></div>
 
       <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -734,6 +732,9 @@
   </div>
 
   <script>
+    // 배포된 Google Apps Script 웹 앱 URL을 아래 따옴표 안에 넣으세요.
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/여기에_배포된_웹앱_URL_입력/exec";
+
     const LANGS = {
       ko: {
         koSubLabel: "한국어 원문 병기",
@@ -761,6 +762,9 @@
         tfSum: "전체 합계 (20문항)",
         csv: "CSV 저장",
         print: "인쇄 / PDF 저장",
+        syncSaved: "구글 스프레드시트에 응답이 기록되었습니다.",
+        syncPending: "구글 스프레드시트 연동 전입니다. (APPS_SCRIPT_URL 설정 시 자동 기록)",
+        syncDoneAlready: "이미 기록된 응답입니다. (새 응답은 '초기화' 후 제출해 주세요.)",
         grades: { high: "높음", mid: "보통", low: "보완 필요" },
         domains: {
           openness: "1. 문화적 개방·존중",
@@ -825,6 +829,9 @@
         tfSum: "Tổng cộng (20 câu)",
         csv: "Lưu CSV",
         print: "In / Lưu PDF",
+        syncSaved: "Đã lưu kết quả lên Google Sheets.",
+        syncPending: "Chưa cấu hình liên kết Google Sheets.",
+        syncDoneAlready: "Kết quả này đã được gửi trước đó.",
         grades: { high: "Cao", mid: "Trung bình", low: "Cần hỗ trợ" },
         domains: {
           openness: "1. Cởi mở & Tôn trọng",
@@ -889,6 +896,9 @@
         tfSum: "Kabuuan (20 aytem)",
         csv: "I-save ang CSV",
         print: "I-print / PDF",
+        syncSaved: "Naipadala na ang tugon sa Google Sheets.",
+        syncPending: "Hindi pa nakakonekta sa Google Sheets.",
+        syncDoneAlready: "Naipadala na ang sagot na ito.",
         grades: { high: "Mataas", mid: "Katamtaman", low: "Kailangan ng Suporta" },
         domains: {
           openness: "1. Pagiging Bukas at Paggalang",
@@ -953,6 +963,9 @@
         tfSum: "总计（20题）",
         csv: "保存 CSV",
         print: "打印 / 保存 PDF",
+        syncSaved: "作答数据已同步至 Google 表格。",
+        syncPending: "尚未配置 Google 表格同步链接。",
+        syncDoneAlready: "当前作答已记录，如需重新提交请先点击重置。",
         grades: { high: "较高", mid: "中等", low: "需加强" },
         domains: {
           openness: "1. 文化开放与尊重",
@@ -1017,6 +1030,9 @@
         tfSum: "ពិន្ទុសរុប (២០ សំណួរ)",
         csv: "រក្សាទុក CSV",
         print: "បោះពុម្ព / PDF",
+        syncSaved: "បានរក្សាទុកទៅកាន់ Google Sheets រួចរាល់។",
+        syncPending: "មិនទាន់បានភ្ជាប់ Google Sheets នៅឡើយទេ។",
+        syncDoneAlready: "ចម្លើយនេះត្រូវបានកត់ត្រារួចហើយ។",
         grades: { high: "ខ្ពស់", mid: "មធ្យម", low: "ត្រូវការគាំទ្រ" },
         domains: {
           openness: "1. ភាពបើកចំហ និងគោរព",
@@ -1081,6 +1097,9 @@
         tfSum: "総合計（20問）",
         csv: "CSV保存",
         print: "印刷 / PDF保存",
+        syncSaved: "Google スプレッドシートに回答を記録しました。",
+        syncPending: "Google スプレッドシート連携は未設定です。",
+        syncDoneAlready: "この回答はすでに送信済みです。",
         grades: { high: "高い", mid: "普通", low: "要サポート" },
         domains: {
           openness: "1. 文化的開放・尊重",
@@ -1145,6 +1164,9 @@
         tfSum: "Нийт дүн (20 асуулт)",
         csv: "CSV хадгалах",
         print: "Хэвлэх / PDF",
+        syncSaved: "Хариулт Google Sheets-д хадгалагдлаа.",
+        syncPending: "Google Sheets холбоос тохируулаагүй байна.",
+        syncDoneAlready: "Энэ хариулт аль хэдийн илгээгдсэн байна.",
         grades: { high: "Өндөр", mid: "Дунд", low: "Дэмжлэг шаардлагатай" },
         domains: {
           openness: "1. Соёлын нээлттэй байдал",
@@ -1209,6 +1231,9 @@
         tfSum: "ຄະແນນລວມທັງໝົດ (20 ຂໍ້)",
         csv: "ບັນທຶກ CSV",
         print: "ພິມ / PDF",
+        syncSaved: "ບັນທຶກຂໍ້ມູນລົງ Google Sheets ແລ້ວ.",
+        syncPending: "ຍັງບໍ່ໄດ້ຕັ້ງຄ່າການເຊື່ອມຕໍ່ Google Sheets.",
+        syncDoneAlready: "ຄຳຕອບນີ້ຖືກສົ່ງໄປແລ້ວ.",
         grades: { high: "ສູງ", mid: "ປານກາງ", low: "ຄວນສະໜັບສະໜູນ" },
         domains: {
           openness: "1. ການເປີດໃຈ ແລະ ເຄົາລົບ",
@@ -1273,6 +1298,9 @@
         tfSum: "Общий итог (20 вопр.)",
         csv: "Сохранить CSV",
         print: "Печать / PDF",
+        syncSaved: "Ответ сохранён в Google Таблицах.",
+        syncPending: "Ссылка на Google Таблицы ещё не указана.",
+        syncDoneAlready: "Этот ответ уже был отправлен.",
         grades: { high: "Высокий", mid: "Средний", low: "Нужна поддержка" },
         domains: {
           openness: "1. Открытость и уважение",
@@ -1599,6 +1627,7 @@
     let lang = "ko";
     let showKo = true;
     let lastResult = null;
+    let submittedSignature = null;
 
     function getAnswersMap() {
       const map = {};
@@ -1697,7 +1726,7 @@
 
       updateProgress();
       if (lastResult) {
-        buildResult(false);
+        buildResult(false, false);
       }
     }
 
@@ -1749,7 +1778,48 @@
       svg.innerHTML = html;
     }
 
-    function buildResult(shouldScroll = true) {
+    async function syncPayload(payload) {
+      const t = LANGS[lang];
+      const statusEl = document.getElementById("syncStatus");
+
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("여기에_배포된_웹앱_URL_입력")) {
+        statusEl.textContent = t.syncPending;
+        statusEl.style.color = "var(--muted)";
+        return;
+      }
+
+      const sig = JSON.stringify({
+        lang: payload.lang,
+        name: payload.name,
+        origin: payload.origin,
+        years: payload.years,
+        wave: payload.wave,
+        rawAnswers: payload.rawAnswers
+      });
+
+      if (submittedSignature === sig) {
+        statusEl.textContent = t.syncDoneAlready;
+        statusEl.style.color = "var(--navy-soft)";
+        return;
+      }
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        submittedSignature = sig;
+        statusEl.textContent = t.syncSaved;
+        statusEl.style.color = "var(--emerald)";
+      } catch (err) {
+        statusEl.textContent = "Sync warning: " + err.message;
+        statusEl.style.color = "var(--amber)";
+      }
+    }
+
+    function buildResult(shouldScroll = true, shouldSync = true) {
       const t = LANGS[lang];
       const alertBox = document.getElementById("alertBox");
       const map = getAnswersMap();
@@ -1862,12 +1932,20 @@
 
       lastResult = {
         lang, name, origin, years, wave,
-        sums, avgs, totalPts, totalAvg: totalAvg.toFixed(2), totalGrade: totalGr.text
+        sums, avgs, totalPts, totalAvg: totalAvg.toFixed(2), totalGrade: totalGr.text,
+        rawAnswers: map
       };
 
       const panel = document.getElementById("resultPanel");
       panel.style.display = "block";
-      if (shouldScroll) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      if (shouldSync) {
+        syncPayload(lastResult);
+      }
+
+      if (shouldScroll) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     document.getElementById("langGrid").addEventListener("click", (e) => {
@@ -1886,7 +1964,7 @@
 
     document.getElementById("surveyForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      buildResult(true);
+      buildResult(true, true);
     });
 
     document.getElementById("btnSample").addEventListener("click", () => {
@@ -1903,7 +1981,9 @@
       setTimeout(() => {
         document.getElementById("alertBox").style.display = "none";
         document.getElementById("resultPanel").style.display = "none";
+        document.getElementById("syncStatus").textContent = "";
         lastResult = null;
+        submittedSignature = null;
         renderForm();
       }, 0);
     });
