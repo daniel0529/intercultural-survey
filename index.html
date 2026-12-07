@@ -3,41 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>김제시가족센터 · 결혼이민자 상호문화 역량 조사 (9개 국어)</title>
+  <title>김제시가족센터 · 결혼이민자 상호문화 역량 조사</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Khmer:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;600;700&family=Noto+Sans+Mongolian&family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+Khmer:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;600;700&family=Noto+Sans+Mongolian&family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --royal-navy: #0f1e36;
-      --royal-navy-2: #1c3358;
-      --champagne: #b68a3e;
-      --champagne-bright: #d2a85c;
-      --champagne-tint: #f8f2e4;
-      --champagne-border: rgba(182, 138, 62, 0.42);
-      --ivory: #f6f3ec;
-      --ivory-deep: #ede7da;
-      --white: #ffffff;
-      --card-sheen: #fdfcf9;
+      --navy: #0f1e36;
+      --navy-2: #1c3358;
+      --gold: #b68a3e;
+      --gold-light: #d2a85c;
+      --gold-bg: #f8f2e4;
+      --gold-line: rgba(182, 138, 62, 0.42);
+      --bg: #f6f3ec;
+      --bg-deep: #ede7da;
+      --surface: #ffffff;
+      --surface-alt: #fdfcf9;
       --ink: #171f2b;
-      --ink-muted: #586272;
-      --hairline: #e2dcd0;
-      --hairline-gold: #d4c3a1;
-      --emerald: #175e43;
-      --emerald-soft: #e7f5ee;
-      --amber: #934f0c;
-      --amber-soft: #fff1df;
+      --muted: #586272;
+      --line: #e2dcd0;
+      --line-gold: #d4c3a1;
+      --ok: #175e43;
+      --ok-bg: #e7f5ee;
+      --warn: #934f0c;
+      --warn-bg: #fff1df;
       --radius-xl: 22px;
       --radius-lg: 16px;
       --radius-md: 12px;
       --radius-sm: 8px;
-      --shadow-luxury:
+      --shadow:
         0 22px 48px -18px rgba(15, 30, 54, 0.14),
         0 4px 14px -4px rgba(15, 30, 54, 0.05),
         inset 0 1px 0 rgba(255, 255, 255, 0.92);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     html {
       scroll-behavior: smooth;
@@ -50,7 +52,7 @@
         radial-gradient(ellipse 85% 48% at 50% -8%, rgba(182, 138, 62, 0.15), transparent 72%),
         radial-gradient(circle at 8% 18%, rgba(15, 30, 54, 0.05), transparent 42%),
         radial-gradient(circle at 92% 72%, rgba(182, 138, 62, 0.08), transparent 45%),
-        var(--ivory);
+        var(--bg);
       color: var(--ink);
       font-family: "Noto Sans KR", "Noto Sans", "Noto Sans Khmer", "Noto Sans Lao", sans-serif;
       line-height: 1.68;
@@ -62,15 +64,14 @@
       margin: 0 auto;
     }
 
-    /* 상단 언어 스위치 바 */
     .lang-bar {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(14px);
-      border: 1px solid var(--hairline-gold);
+      border: 1px solid var(--line-gold);
       border-radius: var(--radius-lg);
       padding: 15px 20px;
       margin-bottom: 20px;
-      box-shadow: var(--shadow-luxury);
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -84,7 +85,7 @@
       gap: 10px;
     }
 
-    .org-ribbon {
+    .org-tag {
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -92,12 +93,12 @@
       font-weight: 700;
       letter-spacing: 0.09em;
       text-transform: uppercase;
-      color: var(--champagne);
+      color: var(--gold);
     }
 
-    .org-ribbon::before {
+    .org-tag::before {
       content: "✦";
-      color: var(--champagne-bright);
+      color: var(--gold-light);
       font-size: 0.85rem;
     }
 
@@ -107,13 +108,13 @@
       gap: 8px;
       font-size: 0.86rem;
       font-weight: 600;
-      color: var(--royal-navy-2);
+      color: var(--navy-2);
       cursor: pointer;
       user-select: none;
     }
 
     .bilingual-toggle input {
-      accent-color: var(--royal-navy);
+      accent-color: var(--navy);
       width: 16px;
       height: 16px;
       cursor: pointer;
@@ -128,8 +129,8 @@
     .lang-pill {
       padding: 7px 14px;
       border-radius: 999px;
-      border: 1px solid var(--hairline);
-      background: var(--card-sheen);
+      border: 1px solid var(--line);
+      background: var(--surface-alt);
       color: var(--ink);
       font-size: 0.85rem;
       font-weight: 600;
@@ -138,30 +139,29 @@
     }
 
     .lang-pill:hover {
-      border-color: var(--champagne);
-      background: var(--white);
+      border-color: var(--gold);
+      background: var(--surface);
       transform: translateY(-1px);
     }
 
     .lang-pill.active {
-      background: linear-gradient(135deg, var(--royal-navy), var(--royal-navy-2));
-      color: var(--white);
-      border-color: var(--royal-navy);
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: var(--surface);
+      border-color: var(--navy);
       box-shadow: 0 6px 16px rgba(15, 30, 54, 0.22);
     }
 
-    /* 고급 카드 패널 */
-    .luxury-card {
+    .card {
       position: relative;
-      background: linear-gradient(180deg, var(--white) 0%, var(--card-sheen) 100%);
-      border: 1px solid var(--hairline);
+      background: linear-gradient(180deg, var(--surface) 0%, var(--surface-alt) 100%);
+      border: 1px solid var(--line);
       border-radius: var(--radius-xl);
       padding: 32px 30px;
       margin-bottom: 22px;
-      box-shadow: var(--shadow-luxury);
+      box-shadow: var(--shadow);
     }
 
-    .luxury-card::before {
+    .card::before {
       content: "";
       position: absolute;
       inset: 7px;
@@ -170,27 +170,27 @@
       pointer-events: none;
     }
 
-    .emblem-badge {
+    .badge {
       display: inline-flex;
       align-items: center;
       gap: 7px;
       font-size: 0.77rem;
       font-weight: 700;
       letter-spacing: 0.08em;
-      color: var(--royal-navy);
-      background: var(--champagne-tint);
-      border: 1px solid var(--champagne-border);
+      color: var(--navy);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
       padding: 5px 14px;
       border-radius: 999px;
       margin-bottom: 12px;
     }
 
-    .org-subtitle {
+    .sub-en {
       font-family: "Cormorant Garamond", "Noto Serif KR", serif;
       font-size: 0.98rem;
       font-weight: 600;
       letter-spacing: 0.07em;
-      color: var(--champagne);
+      color: var(--gold);
       margin: 0 0 4px;
     }
 
@@ -199,7 +199,7 @@
       font-family: "Noto Serif KR", "Cormorant Garamond", sans-serif;
       font-size: clamp(1.48rem, 2.7vw, 2.02rem);
       font-weight: 700;
-      color: var(--royal-navy);
+      color: var(--navy);
       letter-spacing: -0.02em;
       line-height: 1.32;
     }
@@ -207,13 +207,13 @@
     .gold-rule {
       width: 72px;
       height: 2px;
-      background: linear-gradient(90deg, var(--champagne-bright), var(--champagne), transparent);
+      background: linear-gradient(90deg, var(--gold-light), var(--gold), transparent);
       margin: 14px 0 16px;
     }
 
-    .intro-copy {
+    .lead {
       margin: 0 0 22px;
-      color: var(--ink-muted);
+      color: var(--muted);
       font-size: 0.96rem;
     }
 
@@ -222,25 +222,24 @@
       grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
       gap: 16px;
       padding-top: 18px;
-      border-top: 1px solid var(--hairline);
+      border-top: 1px solid var(--line);
     }
 
     .field label {
       display: block;
       font-size: 0.82rem;
       font-weight: 700;
-      color: var(--royal-navy-2);
+      color: var(--navy-2);
       margin-bottom: 6px;
-      letter-spacing: 0.01em;
     }
 
     .field input,
     .field select {
       width: 100%;
       padding: 10px 13px;
-      border: 1px solid var(--hairline-gold);
+      border: 1px solid var(--line-gold);
       border-radius: var(--radius-sm);
-      background: var(--white);
+      background: var(--surface);
       color: var(--ink);
       font-size: 0.93rem;
       font-family: inherit;
@@ -250,7 +249,7 @@
     .field input:focus,
     .field select:focus {
       outline: none;
-      border-color: var(--royal-navy);
+      border-color: var(--navy);
       box-shadow: 0 0 0 3px rgba(182, 138, 62, 0.18);
     }
 
@@ -263,14 +262,13 @@
       display: block;
     }
 
-    /* 스티키 진행률 바 */
     .progress-banner {
       position: sticky;
       top: 10px;
       z-index: 25;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
-      border: 1px solid var(--hairline-gold);
+      border: 1px solid var(--line-gold);
       border-radius: var(--radius-md);
       padding: 12px 20px;
       margin-bottom: 20px;
@@ -283,13 +281,13 @@
       align-items: center;
       font-size: 0.86rem;
       font-weight: 700;
-      color: var(--royal-navy);
+      color: var(--navy);
       margin-bottom: 8px;
     }
 
     .progress-rail {
       height: 7px;
-      background: var(--ivory-deep);
+      background: var(--bg-deep);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -297,38 +295,38 @@
     .progress-bar {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--royal-navy), var(--champagne-bright));
+      background: linear-gradient(90deg, var(--navy), var(--gold-light));
       border-radius: 999px;
       transition: width 0.28s ease;
     }
 
-    .heading-lux {
+    .sec-title {
       margin: 0 0 14px;
       font-family: "Noto Serif KR", "Noto Sans KR", sans-serif;
       font-size: 1.25rem;
       font-weight: 700;
-      color: var(--royal-navy);
+      color: var(--navy);
       display: flex;
       align-items: center;
       gap: 11px;
     }
 
-    .heading-lux::before {
+    .sec-title::before {
       content: "";
       width: 4px;
       height: 22px;
       border-radius: 2px;
-      background: linear-gradient(180deg, var(--champagne-bright), var(--champagne));
+      background: linear-gradient(180deg, var(--gold-light), var(--gold));
       display: inline-block;
     }
 
-    .scale-card {
-      background: var(--champagne-tint);
-      border: 1px solid var(--champagne-border);
+    .scale-box {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
       border-radius: var(--radius-md);
       padding: 13px 18px;
       font-size: 0.88rem;
-      color: var(--royal-navy);
+      color: var(--navy);
       font-weight: 500;
       margin-bottom: 18px;
     }
@@ -337,7 +335,7 @@
       padding: 20px 14px;
       margin: 4px -14px;
       border-radius: var(--radius-md);
-      border-bottom: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--line);
       scroll-margin-top: 86px;
       transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
@@ -347,8 +345,8 @@
     }
 
     .q-item.missing-focus {
-      background: var(--amber-soft);
-      border: 1.5px solid var(--champagne);
+      background: var(--warn-bg);
+      border: 1.5px solid var(--gold);
       box-shadow: 0 0 0 4px rgba(182, 138, 62, 0.16);
     }
 
@@ -360,26 +358,26 @@
       margin-bottom: 6px;
     }
 
-    .q-area-pill {
+    .q-area {
       font-size: 0.75rem;
       font-weight: 700;
-      color: var(--royal-navy);
-      background: var(--champagne-tint);
-      border: 1px solid var(--champagne-border);
+      color: var(--navy);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
       padding: 2px 10px;
       border-radius: 999px;
     }
 
-    .q-rev-pill {
+    .q-rev {
       font-size: 0.74rem;
       font-weight: 700;
-      color: var(--amber);
-      background: var(--amber-soft);
+      color: var(--warn);
+      background: var(--warn-bg);
       padding: 2px 9px;
       border-radius: 999px;
     }
 
-    .q-need-pill {
+    .q-need {
       font-size: 0.75rem;
       font-weight: 700;
       color: #991b1b;
@@ -389,7 +387,7 @@
       border-radius: 999px;
     }
 
-    .q-title {
+    .q-text {
       font-size: 1.03rem;
       font-weight: 600;
       color: var(--ink);
@@ -398,7 +396,7 @@
 
     .q-ko {
       font-size: 0.85rem;
-      color: var(--ink-muted);
+      color: var(--muted);
       margin: 2px 0 12px;
     }
 
@@ -413,7 +411,7 @@
       .choice-grid {
         grid-template-columns: 1fr;
       }
-      .luxury-card {
+      .card {
         padding: 22px 18px;
       }
       .q-item {
@@ -427,9 +425,9 @@
       align-items: center;
       gap: 8px;
       padding: 10px 11px;
-      border: 1px solid var(--hairline);
+      border: 1px solid var(--line);
       border-radius: var(--radius-sm);
-      background: var(--white);
+      background: var(--surface);
       cursor: pointer;
       font-size: 0.85rem;
       font-weight: 500;
@@ -437,12 +435,12 @@
     }
 
     .choice-btn:hover {
-      border-color: var(--champagne);
-      background: var(--champagne-tint);
+      border-color: var(--gold);
+      background: var(--gold-bg);
     }
 
     .choice-btn input[type="radio"] {
-      accent-color: var(--royal-navy);
+      accent-color: var(--navy);
       width: 15px;
       height: 15px;
       cursor: pointer;
@@ -450,9 +448,9 @@
     }
 
     .choice-btn.selected {
-      background: linear-gradient(135deg, var(--royal-navy), var(--royal-navy-2));
-      color: var(--white);
-      border-color: var(--royal-navy);
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: var(--surface);
+      border-color: var(--navy);
       font-weight: 600;
       box-shadow: 0 4px 12px rgba(15, 30, 54, 0.16);
     }
@@ -476,8 +474,8 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--royal-navy), var(--royal-navy-2));
-      color: var(--white);
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: var(--surface);
       box-shadow: 0 8px 20px rgba(15, 30, 54, 0.2);
     }
 
@@ -487,23 +485,23 @@
     }
 
     .btn-secondary {
-      background: var(--white);
-      color: var(--royal-navy);
-      border-color: var(--hairline-gold);
+      background: var(--surface);
+      color: var(--navy);
+      border-color: var(--line-gold);
     }
 
     .btn-secondary:hover {
-      background: var(--champagne-tint);
+      background: var(--gold-bg);
     }
 
-    .error-banner {
+    .alert-banner {
       display: none;
       margin-top: 14px;
       padding: 13px 16px;
       border-radius: var(--radius-sm);
-      background: var(--amber-soft);
-      border: 1px solid var(--champagne-border);
-      color: var(--amber);
+      background: var(--warn-bg);
+      border: 1px solid var(--gold-line);
+      color: var(--warn);
       font-weight: 700;
       font-size: 0.9rem;
     }
@@ -512,7 +510,7 @@
       margin-top: 8px;
       font-size: 0.86rem;
       font-weight: 600;
-      color: var(--ink-muted);
+      color: var(--muted);
     }
 
     #resultCard {
@@ -527,29 +525,28 @@
     }
 
     .kpi-box {
-      background: var(--white);
-      border: 1px solid var(--hairline-gold);
+      background: var(--surface);
+      border: 1px solid var(--line-gold);
       border-radius: var(--radius-md);
       padding: 18px;
     }
 
-    .kpi-title {
+    .kpi-label {
       font-size: 0.79rem;
-      color: var(--ink-muted);
+      color: var(--muted);
       font-weight: 700;
-      letter-spacing: 0.03em;
       margin-bottom: 6px;
     }
 
-    .kpi-num {
+    .kpi-val {
       font-family: "Cormorant Garamond", "Noto Serif KR", serif;
       font-size: 1.72rem;
       font-weight: 700;
-      color: var(--royal-navy);
+      color: var(--navy);
       line-height: 1.15;
     }
 
-    .kpi-tag {
+    .kpi-sub {
       font-size: 0.84rem;
       font-weight: 700;
       margin-top: 6px;
@@ -562,8 +559,8 @@
       align-items: center;
       margin-bottom: 24px;
       padding: 20px;
-      background: var(--white);
-      border: 1px solid var(--hairline);
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: var(--radius-md);
     }
 
@@ -589,20 +586,20 @@
       justify-content: space-between;
       font-size: 0.9rem;
       font-weight: 700;
-      color: var(--royal-navy);
+      color: var(--navy);
       margin-bottom: 6px;
     }
 
     .bar-track {
       height: 10px;
-      background: var(--ivory-deep);
+      background: var(--bg-deep);
       border-radius: 999px;
       overflow: hidden;
     }
 
     .bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, var(--royal-navy), var(--champagne-bright));
+      background: linear-gradient(90deg, var(--navy), var(--gold-light));
       border-radius: 999px;
       transition: width 0.35s ease;
     }
@@ -616,18 +613,18 @@
       border-collapse: collapse;
       font-size: 0.9rem;
       margin-top: 6px;
-      background: var(--white);
+      background: var(--surface);
     }
 
     th, td {
-      border: 1px solid var(--hairline);
+      border: 1px solid var(--line);
       padding: 12px;
       text-align: center;
     }
 
     th {
-      background: var(--royal-navy);
-      color: var(--white);
+      background: var(--navy);
+      color: var(--surface);
       font-weight: 600;
     }
 
@@ -636,60 +633,60 @@
     }
 
     tr:nth-child(even) td {
-      background: var(--card-sheen);
+      background: var(--surface-alt);
     }
 
-    .badge-high {
+    .tag-high {
       display: inline-block;
       padding: 3px 10px;
       border-radius: 999px;
-      background: var(--emerald-soft);
-      color: var(--emerald);
+      background: var(--ok-bg);
+      color: var(--ok);
       font-weight: 700;
       font-size: 0.8rem;
     }
 
-    .badge-mid {
+    .tag-mid {
       display: inline-block;
       padding: 3px 10px;
       border-radius: 999px;
-      background: var(--champagne-tint);
-      color: var(--royal-navy);
+      background: var(--gold-bg);
+      color: var(--navy);
       font-weight: 700;
       font-size: 0.8rem;
     }
 
-    .badge-low {
+    .tag-low {
       display: inline-block;
       padding: 3px 10px;
       border-radius: 999px;
-      background: var(--amber-soft);
-      color: var(--amber);
+      background: var(--warn-bg);
+      color: var(--warn);
       font-weight: 700;
       font-size: 0.8rem;
     }
 
-    .summary-card {
+    .summary-box {
       margin-top: 18px;
       padding: 18px 20px;
       border-radius: var(--radius-md);
-      background: var(--champagne-tint);
-      border: 1px solid var(--champagne-border);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
       font-size: 0.92rem;
     }
 
-    .lux-footer {
+    .footer {
       text-align: center;
       margin-top: 28px;
       font-size: 0.82rem;
-      color: var(--ink-muted);
+      color: var(--muted);
     }
 
     @media print {
       .no-print { display: none !important; }
-      body { background: var(--white); padding: 0; }
-      .luxury-card { box-shadow: none; border: 1px solid #bbb; }
-      .luxury-card::before { display: none; }
+      body { background: var(--surface); padding: 0; }
+      .card { box-shadow: none; border: 1px solid #bbb; }
+      .card::before { display: none; }
       #resultCard { display: block !important; }
     }
   </style>
@@ -698,7 +695,7 @@
   <div class="container">
     <header class="lang-bar no-print">
       <div class="lang-bar-top">
-        <span class="org-ribbon">김제시가족센터 · GIMJE FAMILY CENTER</span>
+        <span class="org-tag">김제시가족센터 · GIMJE FAMILY CENTER</span>
         <label class="bilingual-toggle">
           <input type="checkbox" id="toggleKoSub" checked />
           <span id="lblKoSub">한국어 원문 병기</span>
@@ -717,12 +714,12 @@
       </div>
     </header>
 
-    <section class="luxury-card">
-      <span class="emblem-badge" id="uiBadge">김제시가족센터 상호문화 역량 조사</span>
-      <div class="org-subtitle" id="uiOrgSub">GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY</div>
+    <section class="card">
+      <span class="badge" id="uiBadge">김제시가족센터 상호문화 역량 조사</span>
+      <div class="sub-en" id="uiSubEn">GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY</div>
       <h1 id="uiTitle">김제시가족센터 결혼이민자 상호문화 역량 조사</h1>
       <div class="gold-rule"></div>
-      <p class="intro-copy" id="uiIntro">
+      <p class="lead" id="uiIntro">
         김제시가족센터에서 결혼이민자 여러분의 안정적인 지역 정착과 따뜻한 가족·이웃 소통을 지원하기 위해 마련한 상호문화 역량 자가진단입니다. (총 20문항 · 5점 척도)
       </p>
 
@@ -767,13 +764,13 @@
       </div>
     </div>
 
-    <section class="luxury-card no-print">
-      <h2 class="heading-lux" id="uiQuestionsTitle">설문 문항 (20문항)</h2>
-      <div class="scale-card" id="uiScaleCard"></div>
+    <section class="card no-print">
+      <h2 class="sec-title" id="uiQuestionsTitle">설문 문항 (20문항)</h2>
+      <div class="scale-box" id="uiScaleBox"></div>
 
       <form id="surveyForm">
         <div id="questionsList"></div>
-        <div class="error-banner" id="errorBanner"></div>
+        <div class="alert-banner" id="alertBanner"></div>
         <div class="btn-row">
           <button type="submit" class="btn btn-primary" id="btnCalc">결과표 보기</button>
           <button type="reset" class="btn btn-secondary" id="btnReset">초기화</button>
@@ -781,9 +778,9 @@
       </form>
     </section>
 
-    <section class="luxury-card" id="resultCard">
-      <h2 class="heading-lux" id="uiResultTitle">김제시가족센터 상호문화 역량 결과표</h2>
-      <p class="intro-copy" id="uiMetaLine" style="margin-bottom:6px;"></p>
+    <section class="card" id="resultCard">
+      <h2 class="sec-title" id="uiResultTitle">김제시가족센터 상호문화 역량 결과표</h2>
+      <p class="lead" id="uiMetaLine" style="margin-bottom:6px;"></p>
       <div class="sync-msg no-print" id="syncMsg"></div>
 
       <div class="kpi-row" id="kpiRow"></div>
@@ -819,7 +816,7 @@
         </table>
       </div>
 
-      <div class="summary-card" id="summaryCard"></div>
+      <div class="summary-box" id="summaryBox"></div>
 
       <div class="btn-row no-print">
         <button type="button" class="btn btn-secondary" id="btnCsv">CSV 저장</button>
@@ -827,13 +824,13 @@
       </div>
     </section>
 
-    <footer class="lux-footer no-print" id="uiFooter">
+    <footer class="footer no-print" id="uiFooter">
       김제시가족센터 · 결혼이민자 상호문화 역량 자가진단 시스템
     </footer>
   </div>
 
   <script>
-    // 배포된 Google Apps Script 웹 앱 URL을 아래 따옴표 안에 넣으세요.
+    // 배포된 Google Apps Script 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 입력하세요.
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/여기에_배포된_웹앱_URL_입력/exec";
 
     const COUNTRIES = [
@@ -855,7 +852,7 @@
       ko: {
         koSubLabel: "한국어 원문 병기",
         badge: "김제시가족센터 상호문화 역량 조사",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "김제시가족센터 결혼이민자 상호문화 역량 조사",
         intro: "김제시가족센터에서 결혼이민자 여러분의 안정적인 지역 정착과 따뜻한 가족·이웃 소통을 지원하기 위해 마련한 상호문화 역량 자가진단입니다. (총 20문항 · 5점 척도)",
         footer: "김제시가족센터 · 결혼이민자 상호문화 역량 자가진단 시스템",
@@ -926,7 +923,7 @@
       vi: {
         koSubLabel: "Hiển thị nguyên bản tiếng Hàn",
         badge: "Trung tâm Gia đình Gimje · Khảo sát Liên văn hóa",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "Khảo sát năng lực liên văn hóa dành cho người nhập cư kết hôn — Trung tâm Gia đình Gimje",
         intro: "Bảng tự đánh giá do Trung tâm Gia đình Gimje thực hiện nhằm hỗ trợ người nhập cư kết hôn ổn định cuộc sống và kết nối ấm áp với gia đình, hàng xóm, cộng đồng.",
         footer: "Trung tâm Gia đình Gimje · Hệ thống tự đánh giá năng lực liên văn hóa",
@@ -997,7 +994,7 @@
       tl: {
         koSubLabel: "Ipakita ang orihinal na Korean",
         badge: "Gimje Family Center · Intercultural Survey",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "Sarbey sa Intercultural Competence para sa mga Marriage Migrants — Gimje Family Center",
         intro: "Self-assessment ng Gimje Family Center upang suportahan ang matatag na pamumuhay at maayos na pakikipag-ugnayan ng mga marriage migrants sa pamilya at komunidad.",
         footer: "Gimje Family Center · Intercultural Competence Self-Assessment",
@@ -1068,7 +1065,7 @@
       zh: {
         koSubLabel: "同时显示韩语原文",
         badge: "金堤市家庭中心 · 跨文化能力调查",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "金堤市家庭中心 结婚移民者跨文化能力调查",
         intro: "由金堤市家庭中心开展的自评问卷，旨在支持结婚移民者在韩国稳定定居，并与家人、邻里及社区建立温暖沟通。",
         footer: "金堤市家庭中心 · 结婚移民者跨文化能力自评系统",
@@ -1139,7 +1136,7 @@
       km: {
         koSubLabel: "បង្ហាញអត្ថបទដើមកូរ៉េផងដែរ",
         badge: "មជ្ឈមណ្ឌលគ្រួសារគីមជេ · ការស្ទង់មតិអន្តរវប្បធម៌",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "ការស្ទង់មតិសមត្ថភាពអន្តរវប្បធម៌សម្រាប់ជនអន្តោប្រវេសន៍រៀបការ — មជ្ឈមណ្ឌលគ្រួសារគីមជេ",
         intro: "កម្រងវាយតម្លៃដោយខ្លួនឯងរបស់មជ្ឈមណ្ឌលគ្រួសារគីមជេ ដើម្បីគាំទ្រការរស់នៅប្រកបដោយស្ថិរភាព និងទំនាក់ទំនងកក់ក្តៅក្នុងគ្រួសារ និងសហគមន៍។",
         footer: "មជ្ឈមណ្ឌលគ្រួសារគីមជេ · ប្រព័ន្ធវាយតម្លៃសមត្ថភាពអន្តរវប្បធម៌",
@@ -1210,7 +1207,7 @@
       ja: {
         koSubLabel: "韓国語原文を併記する",
         badge: "金堤市家族センター · 異文化理解調査",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "金堤市家族センター 結婚移住者向け 異文化理解調査",
         intro: "金堤市家族センターが結婚移住者の皆さまの安定した地域定着と、家族・近隣・地域社会との温かな対話を支援するために実施する自己診断です。",
         footer: "金堤市家族センター · 結婚移住者 異文化理解自己診断",
@@ -1281,7 +1278,7 @@
       mn: {
         koSubLabel: "Солонгос эхийг хамт харах",
         badge: "Кимжэ Гэр бүлийн төв · Соёл хоорондын судалгаа",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "Кимжэ Гэр бүлийн төв — Гэрлэлтийн цагаачдын соёл хоорондын судалгаа",
         intro: "Гэрлэлтийн цагаачдын орон нутагт тогтвор суурьших, гэр бүл болон хөршүүдтэйгээ эвсэг харилцахад дэмжлэг үзүүлэх зорилготой өөрийн үнэлгээний судалгаа юм.",
         footer: "Кимжэ Гэр бүлийн төв · Соёл хоорондын чадварын үнэлгээ",
@@ -1352,7 +1349,7 @@
       lo: {
         koSubLabel: "ສະແດງພາສາເກົາຫຼີຕົ້ນສະບັບຄຽງຄູ່",
         badge: "ສູນຄອບຄົວກິມເຈ · ການສຳຫຼວດຂ້າມວັດທະນະທຳ",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "ສູນຄອບຄົວກິມເຈ — ແບບສຳຫຼວດຄວາມສາມາດຂ້າມວັດທະນະທຳສຳລັບຜູ້ຍ້າຍຖິ່ນແຕ່ງງານ",
         intro: "ແບບປະເມີນຕົນເອງໂດຍສູນຄອບຄົວກິມເຈ ເພື່ອສະໜັບສະໜູນການຕັ້ງຖິ່ນຖານທີ່ໝັ້ນຄົງ ແລະ ການສື່ສານທີ່ອົບອຸ່ນກັບຄອບຄົວ ແລະ ຊຸມຊົນ.",
         footer: "ສູນຄອບຄົວກິມເຈ · ລະບົບປະເມີນຄວາມສາມາດຂ້າມວັດທະນະທຳ",
@@ -1423,7 +1420,7 @@
       ru: {
         koSubLabel: "Показать оригинал на корейском",
         badge: "Семейный центр Кимчэ · Межкультурный опрос",
-        orgSub: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
+        subEn: "GIMJE FAMILY CENTER · INTERCULTURAL COMPETENCE SURVEY",
         title: "Семейный центр Кимчэ — Опросник межкультурной компетентности брачных мигрантов",
         intro: "Опрос самооценки Семейного центра Кимчэ для поддержки комфортной адаптации и тёплого диалога в семье, соседстве и местном сообществе.",
         footer: "Семейный центр Кимчэ · Система самооценки межкультурной компетентности",
@@ -1803,11 +1800,7 @@
     function syncOtherOriginVisibility() {
       const selVal = document.getElementById("fOrigin").value;
       const wrap = document.getElementById("otherOriginWrap");
-      if (selVal === "기타") {
-        wrap.classList.add("visible");
-      } else {
-        wrap.classList.remove("visible");
-      }
+      wrap.classList.toggle("visible", selVal === "기타");
     }
 
     function renderCountrySelect(preserveValue) {
@@ -1834,7 +1827,7 @@
       document.querySelectorAll(".q-item.missing-focus").forEach((el) => {
         el.classList.remove("missing-focus");
       });
-      document.querySelectorAll(".q-need-pill").forEach((el) => el.remove());
+      document.querySelectorAll(".q-need").forEach((el) => el.remove());
     }
 
     function renderForm() {
@@ -1843,7 +1836,7 @@
 
       document.getElementById("lblKoSub").textContent = t.koSubLabel;
       document.getElementById("uiBadge").textContent = t.badge;
-      document.getElementById("uiOrgSub").textContent = t.orgSub;
+      document.getElementById("uiSubEn").textContent = t.subEn;
       document.getElementById("uiTitle").textContent = t.title;
       document.getElementById("uiIntro").textContent = t.intro;
       document.getElementById("uiFooter").textContent = t.footer;
@@ -1859,7 +1852,7 @@
       waveSelect.value = "일반 진단";
 
       document.getElementById("uiQuestionsTitle").textContent = t.qTitle;
-      document.getElementById("uiScaleCard").textContent = t.scale.join("  ·  ");
+      document.getElementById("uiScaleBox").textContent = t.scale.join("  ·  ");
       document.getElementById("btnCalc").textContent = t.calc;
       document.getElementById("btnReset").textContent = t.reset;
 
@@ -1903,10 +1896,10 @@
 
         item.innerHTML = `
           <div class="q-meta">
-            <span class="q-area-pill">${t.domains[it.area]}</span>
+            <span class="q-area">${t.domains[it.area]}</span>
             ${revBadge}
           </div>
-          <div class="q-title">${it.id}. ${it.q[lang]}</div>
+          <div class="q-text">${it.id}. ${it.q[lang]}</div>
           ${koSub}
           <div class="choice-grid">${opts}</div>
         `;
@@ -1916,9 +1909,9 @@
             item.querySelectorAll(".choice-btn").forEach((lbl) => lbl.classList.remove("selected"));
             radio.closest(".choice-btn").classList.add("selected");
             item.classList.remove("missing-focus");
-            const badge = item.querySelector(".q-need-pill");
+            const badge = item.querySelector(".q-need");
             if (badge) badge.remove();
-            document.getElementById("errorBanner").style.display = "none";
+            document.getElementById("alertBanner").style.display = "none";
             updateProgress();
           });
         });
@@ -1943,9 +1936,9 @@
         const card = document.getElementById(`q_card_${it.id}`);
         if (card) {
           const meta = card.querySelector(".q-meta");
-          if (meta && !meta.querySelector(".q-need-pill")) {
+          if (meta && !meta.querySelector(".q-need")) {
             const pill = document.createElement("span");
-            pill.className = "q-need-pill";
+            pill.className = "q-need";
             pill.textContent = `${t.needTag} #${it.id}`;
             meta.appendChild(pill);
           }
@@ -1961,18 +1954,18 @@
         targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
       }
 
-      const errorBanner = document.getElementById("errorBanner");
+      const alertBanner = document.getElementById("alertBanner");
       const idSummary = missingItems.map((m) => `#${m.id}`).join(", ");
-      errorBanner.textContent = t.jumpAlert
+      alertBanner.textContent = t.jumpAlert
         .replace("{rem}", String(missingItems.length))
         .replace("{ids}", idSummary);
-      errorBanner.style.display = "block";
+      alertBanner.style.display = "block";
     }
 
     function gradeForAvg(avg, t) {
-      if (avg >= 4.0) return { text: t.grades.high, cls: "badge-high", tier: "high" };
-      if (avg >= 3.0) return { text: t.grades.mid, cls: "badge-mid", tier: "mid" };
-      return { text: t.grades.low, cls: "badge-low", tier: "low" };
+      if (avg >= 4.0) return { text: t.grades.high, cls: "tag-high", tier: "high" };
+      if (avg >= 3.0) return { text: t.grades.mid, cls: "tag-mid", tier: "mid" };
+      return { text: t.grades.low, cls: "tag-low", tier: "low" };
     }
 
     function renderRadar(avgs) {
@@ -2023,7 +2016,7 @@
 
       if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("여기에_배포된_웹앱_URL_입력")) {
         statusEl.textContent = t.syncPending;
-        statusEl.style.color = "var(--ink-muted)";
+        statusEl.style.color = "var(--muted)";
         return;
       }
 
@@ -2038,7 +2031,7 @@
 
       if (submittedSignature === sig) {
         statusEl.textContent = t.syncDoneAlready;
-        statusEl.style.color = "var(--royal-navy-2)";
+        statusEl.style.color = "var(--navy-2)";
         return;
       }
 
@@ -2051,10 +2044,10 @@
         });
         submittedSignature = sig;
         statusEl.textContent = t.syncSaved;
-        statusEl.style.color = "var(--emerald)";
+        statusEl.style.color = "var(--ok)";
       } catch (err) {
         statusEl.textContent = "Sync warning: " + err.message;
-        statusEl.style.color = "var(--amber)";
+        statusEl.style.color = "var(--warn)";
       }
     }
 
@@ -2071,7 +2064,7 @@
 
       jumpCursorIndex = 0;
       clearMissingHighlights();
-      document.getElementById("errorBanner").style.display = "none";
+      document.getElementById("alertBanner").style.display = "none";
 
       const sums = { openness: 0, engagement: 0, confidence: 0, coordination: 0 };
       ITEMS.forEach((it) => {
@@ -2108,19 +2101,19 @@
 
       document.getElementById("kpiRow").innerHTML = `
         <div class="kpi-box">
-          <div class="kpi-title">${t.tfSum}</div>
-          <div class="kpi-num">${totalPts} <span style="font-size:0.95rem;color:var(--ink-muted);">/ 100</span></div>
-          <div class="kpi-tag"><span class="${totalGr.cls}">${totalGr.text} (${totalAvg.toFixed(2)})</span></div>
+          <div class="kpi-label">${t.tfSum}</div>
+          <div class="kpi-val">${totalPts} <span style="font-size:0.95rem;color:var(--muted);">/ 100</span></div>
+          <div class="kpi-sub"><span class="${totalGr.cls}">${totalGr.text} (${totalAvg.toFixed(2)})</span></div>
         </div>
         <div class="kpi-box">
-          <div class="kpi-title">${t.strongLbl}</div>
-          <div class="kpi-num" style="font-size:1.18rem;">${best.name}</div>
-          <div class="kpi-tag" style="color:var(--emerald);">${best.sum} / 25 (${best.avg.toFixed(2)})</div>
+          <div class="kpi-label">${t.strongLbl}</div>
+          <div class="kpi-val" style="font-size:1.18rem;">${best.name}</div>
+          <div class="kpi-sub" style="color:var(--ok);">${best.sum} / 25 (${best.avg.toFixed(2)})</div>
         </div>
         <div class="kpi-box">
-          <div class="kpi-title">${t.weakLbl}</div>
-          <div class="kpi-num" style="font-size:1.18rem;">${focus.name}</div>
-          <div class="kpi-tag" style="color:var(--amber);">${focus.sum} / 25 (${focus.avg.toFixed(2)})</div>
+          <div class="kpi-label">${t.weakLbl}</div>
+          <div class="kpi-val" style="font-size:1.18rem;">${focus.name}</div>
+          <div class="kpi-sub" style="color:var(--warn);">${focus.sum} / 25 (${focus.avg.toFixed(2)})</div>
         </div>
       `;
 
@@ -2166,7 +2159,7 @@
       document.getElementById("tfTotalGrade").innerHTML = `<span class="${totalGr.cls}">${totalGr.text}</span>`;
       document.getElementById("tfTotalNote").textContent = t.overall[totalGr.tier];
 
-      document.getElementById("summaryCard").innerHTML = `
+      document.getElementById("summaryBox").innerHTML = `
         <strong>${t.noteTitle}</strong><br/>
         • <strong>${t.strongLbl}:</strong> ${best.name} (${best.sum}/25, ${best.avg.toFixed(2)})<br/>
         • <strong>${t.weakLbl}:</strong> ${focus.name} (${focus.sum}/25, ${focus.avg.toFixed(2)})
@@ -2215,7 +2208,7 @@
 
     document.getElementById("btnReset").addEventListener("click", () => {
       setTimeout(() => {
-        document.getElementById("errorBanner").style.display = "none";
+        document.getElementById("alertBanner").style.display = "none";
         document.getElementById("resultCard").style.display = "none";
         document.getElementById("syncMsg").textContent = "";
         document.getElementById("fOriginOther").value = "";
