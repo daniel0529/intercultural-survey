@@ -905,3 +905,261 @@
           km: "នៅពេលគំនិត ឬទម្លាប់រស់នៅខុសគ្នា ខ្ញុំព្យាយាមស្វែងរកវិធីសម្របសម្រួលជាមួយគ្នា។",
           th: "เมื่อความคิดเห็นหรือนิสัยการใช้ชีวิตต่างกัน ฉันพยายามหาวิธีปรับตัวเข้าหากัน"
         }
+      },
+      {
+        id: 20, domain: "coordination", reverse: true,
+        text: {
+          ko: "나는 문화 차이로 갈등이 생길 때 대화를 포기하고 닫아버리는 편이다.",
+          vi: "Khi xảy ra mâu thuẫn do khác biệt văn hóa, tôi thường bỏ cuộc và khép lòng lại, không muốn đối thoại.",
+          tl: "Kapag nagkakaroon ng alitan dahil sa kultura, sumusuko ako sa pag-uusap at nananahimik na lang.",
+          zh: "当因文化差异发生冲突时，我往往会放弃对话并封闭自己。",
+          km: "នៅពេលមានជម្លោះដោយសារភាពខុសគ្នានៃវប្បធម៌ ខ្ញុំតែងតែបោះបង់ការសន្ទនា ហើយបិទចិត្តមិននិយាយ។",
+          th: "เมื่อเกิดความขัดแย้งจากความแตกต่างทางวัฒนธรรม ฉันมักจะยอมแพ้ในการพูดคุยและปิดกั้นตัวเอง"
+        }
+      }
+    ];
+
+    function getSavedSelections() {
+      const saved = {};
+      QUESTIONS.forEach((q) => {
+        const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+        if (checked) saved[q.id] = checked.value;
+      });
+      return saved;
+    }
+
+    function renderUI() {
+      const t = UI_TEXT[currentLang];
+      const saved = getSavedSelections();
+
+      document.getElementById("uiTitle").textContent = t.title;
+      document.getElementById("uiSubtitle").textContent = t.subtitle;
+      document.getElementById("lblName").textContent = t.lblName;
+      document.getElementById("lblCountry").textContent = t.lblCountry;
+      document.getElementById("lblStay").textContent = t.lblStay;
+      document.getElementById("lblStage").textContent = t.lblStage;
+      document.getElementById("uiSurveyHeading").textContent = t.surveyHeading;
+      document.getElementById("uiScaleLegend").innerHTML = `<strong>Scale:</strong> &nbsp; ${t.scale.join(" &nbsp;|&nbsp; ")}`;
+      document.getElementById("errorMsg").textContent = t.errorMsg;
+      document.getElementById("btnSubmit").textContent = t.btnSubmit;
+      document.getElementById("fillSampleBtn").textContent = t.btnSample;
+      document.getElementById("resetBtn").textContent = t.btnReset;
+
+      document.getElementById("uiResultHeading").textContent = t.resultHeading;
+      document.getElementById("thDomain").textContent = t.thDomain;
+      document.getElementById("thScore").textContent = t.thScore;
+      document.getElementById("thAvg").textContent = t.thAvg;
+      document.getElementById("thLevel").textContent = t.thLevel;
+      document.getElementById("thGuide").textContent = t.thGuide;
+      document.getElementById("tfTotal").textContent = t.tfTotal;
+      document.getElementById("downloadCsvBtn").textContent = t.btnCsv;
+      document.getElementById("btnPrint").textContent = t.btnPrint;
+
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = "";
+
+      QUESTIONS.forEach((q) => {
+        const row = document.createElement("div");
+        row.className = "question-row";
+        const domainShort = t.domains[q.domain].replace(/^\d+\.\s*/, "");
+        const revTag = q.reverse ? ` <span style="color:#b45309;font-size:0.8rem;">[R]</span>` : "";
+        const koSubHtml =
+          currentLang !== "ko" && showKoSub
+            ? `<div class="q-ko-sub">${q.id}. ${q.text.ko}</div>`
+            : "";
+
+        const optsHtml = t.scale
+          .map((label, idx) => {
+            const val = idx + 1;
+            const checkedAttr = saved[q.id] === String(val) ? "checked" : "";
+            return `
+              <label class="opt-label">
+                <input type="radio" name="q${q.id}" value="${val}" ${checkedAttr} />
+                <span>${label}</span>
+              </label>
+            `;
+          })
+          .join("");
+
+        row.innerHTML = `
+          <div class="q-text">
+            <span class="q-domain">${domainShort}</span>
+            ${q.id}. ${q.text[currentLang]}${revTag}
+          </div>
+          ${koSubHtml}
+          <div class="options">${optsHtml}</div>
+        `;
+        container.appendChild(row);
+      });
+
+      if (lastResultData) {
+        calculateAndRenderResult();
+      }
+    }
+
+    function getLevelInfo(avg, t) {
+      if (avg >= 4.0) return { label: t.levels.high, cls: "badge-high" };
+      if (avg >= 3.0) return { label: t.levels.mid, cls: "badge-mid" };
+      return { label: t.levels.low, cls: "badge-low" };
+    }
+
+    function calculateAndRenderResult() {
+      const t = UI_TEXT[currentLang];
+      const errorMsg = document.getElementById("errorMsg");
+
+      const domainSums = { openness: 0, engagement: 0, confidence: 0, coordination: 0 };
+      const rawAnswers = {};
+      const scoredAnswers = {};
+
+      for (const q of QUESTIONS) {
+        const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+        if (!checked) {
+          errorMsg.style.display = "block";
+          errorMsg.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        const raw = Number(checked.value);
+        const scored = q.reverse ? 6 - raw : raw;
+        rawAnswers[`Q${q.id}`] = raw;
+        scoredAnswers[`Q${q.id}`] = scored;
+        domainSums[q.domain] += scored;
+      }
+
+      errorMsg.style.display = "none";
+
+      const name = document.getElementById("respName").value.trim() || "-";
+      const country = document.getElementById("respCountry").value.trim() || "-";
+      const stay = document.getElementById("respStay").value || "-";
+      const stage = document.getElementById("respStage").value || "-";
+
+      document.getElementById("metaSummary").textContent =
+        `${t.lblName}: ${name} | ${t.lblCountry}: ${country} | ${t.lblStay}: ${stay} | ${t.lblStage}: ${stage}`;
+
+      const tbody = document.getElementById("domainTableBody");
+      tbody.innerHTML = "";
+
+      let totalScore = 0;
+      const domainRowsForCsv = {};
+      const rankedDomains = [];
+
+      Object.keys(t.domains).forEach((key) => {
+        const sum = domainSums[key];
+        totalScore += sum;
+        const avg = sum / 5;
+        const level = getLevelInfo(avg, t);
+        const tip = avg >= 4.0 ? t.tips[key].high : avg >= 3.0 ? t.tips[key].mid : t.tips[key].low;
+
+        domainRowsForCsv[key] = { sum, avg: avg.toFixed(2), level: level.label };
+        rankedDomains.push({ key, name: t.domains[key], sum, avg });
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="left"><strong>${t.domains[key]}</strong></td>
+          <td><strong>${sum}</strong> / 25</td>
+          <td>${avg.toFixed(2)}</td>
+          <td><span class="${level.cls}">${level.label}</span></td>
+          <td class="left">${tip}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const totalAvg = totalScore / 20;
+      const totalLevel = getLevelInfo(totalAvg, t);
+
+      document.getElementById("totalScoreCell").textContent = `${totalScore} / 100`;
+      document.getElementById("totalAvgCell").textContent = totalAvg.toFixed(2);
+      document.getElementById("totalLevelCell").innerHTML = `<span class="${totalLevel.cls}">${totalLevel.label}</span>`;
+      document.getElementById("totalGuideCell").textContent =
+        totalAvg >= 4.0 ? t.overall.high : totalAvg >= 3.0 ? t.overall.mid : t.overall.low;
+
+      rankedDomains.sort((a, b) => b.sum - a.sum);
+      const strongest = rankedDomains[0];
+      const weakest = rankedDomains[rankedDomains.length - 1];
+
+      document.getElementById("interpretationBox").innerHTML = `
+        <strong>${t.summaryLabels.title}</strong><br/>
+        • <strong>${t.summaryLabels.strong}:</strong> ${strongest.name} (${strongest.sum}/25, Avg ${strongest.avg.toFixed(2)})<br/>
+        • <strong>${t.summaryLabels.weak}:</strong> ${weakest.name} (${weakest.sum}/25, Avg ${weakest.avg.toFixed(2)})
+      `;
+
+      lastResultData = {
+        lang: currentLang, name, country, stay, stage,
+        totalScore, totalAvg: totalAvg.toFixed(2), totalLevel: totalLevel.label,
+        domainRowsForCsv, rawAnswers, scoredAnswers
+      };
+
+      const resultSection = document.getElementById("resultSection");
+      resultSection.style.display = "block";
+    }
+
+    document.getElementById("langButtons").addEventListener("click", (e) => {
+      const btn = e.target.closest(".lang-btn");
+      if (!btn) return;
+      document.querySelectorAll(".lang-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentLang = btn.dataset.lang;
+      renderUI();
+    });
+
+    document.getElementById("showKoSub").addEventListener("change", (e) => {
+      showKoSub = e.target.checked;
+      renderUI();
+    });
+
+    document.getElementById("surveyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      calculateAndRenderResult();
+      const resultSection = document.getElementById("resultSection");
+      if (resultSection.style.display === "block") {
+        resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    document.getElementById("fillSampleBtn").addEventListener("click", () => {
+      const sample = [4, 4, 5, 2, 4, 3, 4, 2, 4, 3, 4, 2, 3, 4, 4, 2, 4, 4, 4, 2];
+      QUESTIONS.forEach((q, idx) => {
+        const radio = document.querySelector(`input[name="q${q.id}"][value="${sample[idx]}"]`);
+        if (radio) radio.checked = true;
+      });
+      document.getElementById("errorMsg").style.display = "none";
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("errorMsg").style.display = "none";
+      document.getElementById("resultSection").style.display = "none";
+      lastResultData = null;
+    });
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      if (!lastResultData) return;
+      const d = lastResultData;
+      const headers = [
+        "응답언어", "이름", "출신국가", "거주기간", "조사시점",
+        "개방존중_점수", "개방존중_평균",
+        "교류참여_점수", "교류참여_평균",
+        "소통자신감_점수", "소통자신감_평균",
+        "차이조율_점수", "차이조율_평균",
+        "총점", "전체평균", "전체수준"
+      ];
+      const row = [
+        d.lang, d.name, d.country, d.stay, d.stage,
+        d.domainRowsForCsv.openness.sum, d.domainRowsForCsv.openness.avg,
+        d.domainRowsForCsv.engagement.sum, d.domainRowsForCsv.engagement.avg,
+        d.domainRowsForCsv.confidence.sum, d.domainRowsForCsv.confidence.avg,
+        d.domainRowsForCsv.coordination.sum, d.domainRowsForCsv.coordination.avg,
+        d.totalScore, d.totalAvg, d.totalLevel
+      ];
+      const csvContent = "\uFEFF" + [headers.join(","), row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `상호문화_설문결과_${d.name}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderUI();
+  </script>
+</body>
+</html>
