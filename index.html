@@ -9,43 +9,47 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Noto+Sans+Khmer:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;600;700&family=Noto+Sans+Mongolian&family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --royal-navy: #11203a;
-      --royal-navy-2: #1d3358;
+      --royal-navy: #0f1e36;
+      --royal-navy-2: #1c3358;
       --champagne: #b68a3e;
-      --champagne-bright: #cfa458;
+      --champagne-bright: #d2a85c;
       --champagne-tint: #f8f2e4;
-      --champagne-border: rgba(182, 138, 62, 0.36);
+      --champagne-border: rgba(182, 138, 62, 0.42);
       --ivory: #f6f3ec;
-      --ivory-deep: #ede8dc;
+      --ivory-deep: #ede7da;
       --white: #ffffff;
       --card-sheen: #fdfcf9;
       --ink: #171f2b;
-      --ink-muted: #596373;
+      --ink-muted: #586272;
       --hairline: #e2dcd0;
-      --hairline-gold: #d5c5a5;
+      --hairline-gold: #d4c3a1;
       --emerald: #175e43;
       --emerald-soft: #e7f5ee;
-      --amber: #8e5210;
-      --amber-soft: #fdf2e3;
+      --amber: #934f0c;
+      --amber-soft: #fff1df;
       --radius-xl: 22px;
       --radius-lg: 16px;
-      --radius-md: 11px;
+      --radius-md: 12px;
       --radius-sm: 8px;
       --shadow-luxury:
-        0 20px 44px -18px rgba(17, 32, 58, 0.12),
-        0 4px 12px -4px rgba(17, 32, 58, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        0 22px 48px -18px rgba(15, 30, 54, 0.14),
+        0 4px 14px -4px rgba(15, 30, 54, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
     }
 
     * { box-sizing: border-box; }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
-      padding: 32px 16px 88px;
+      padding: 32px 16px 92px;
       background:
-        radial-gradient(ellipse 80% 45% at 50% -6%, rgba(182, 138, 62, 0.13), transparent 70%),
-        radial-gradient(circle at 8% 18%, rgba(17, 32, 58, 0.05), transparent 42%),
-        radial-gradient(circle at 92% 72%, rgba(182, 138, 62, 0.07), transparent 45%),
+        radial-gradient(ellipse 85% 48% at 50% -8%, rgba(182, 138, 62, 0.15), transparent 72%),
+        radial-gradient(circle at 8% 18%, rgba(15, 30, 54, 0.05), transparent 42%),
+        radial-gradient(circle at 92% 72%, rgba(182, 138, 62, 0.08), transparent 45%),
         var(--ivory);
       color: var(--ink);
       font-family: "Noto Sans KR", "Noto Sans", "Noto Sans Khmer", "Noto Sans Lao", sans-serif;
@@ -60,7 +64,7 @@
 
     /* 상단 언어 스위치 바 */
     .lang-bar {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(14px);
       border: 1px solid var(--hairline-gold);
       border-radius: var(--radius-lg);
@@ -143,7 +147,7 @@
       background: linear-gradient(135deg, var(--royal-navy), var(--royal-navy-2));
       color: var(--white);
       border-color: var(--royal-navy);
-      box-shadow: 0 6px 16px rgba(17, 32, 58, 0.22);
+      box-shadow: 0 6px 16px rgba(15, 30, 54, 0.22);
     }
 
     /* 고급 카드 패널 */
@@ -161,7 +165,7 @@
       content: "";
       position: absolute;
       inset: 7px;
-      border: 1px solid rgba(182, 138, 62, 0.16);
+      border: 1px solid rgba(182, 138, 62, 0.18);
       border-radius: calc(var(--radius-xl) - 6px);
       pointer-events: none;
     }
@@ -185,7 +189,7 @@
       font-family: "Cormorant Garamond", "Noto Serif KR", serif;
       font-size: 0.98rem;
       font-weight: 600;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.07em;
       color: var(--champagne);
       margin: 0 0 4px;
     }
@@ -201,9 +205,9 @@
     }
 
     .gold-rule {
-      width: 68px;
+      width: 72px;
       height: 2px;
-      background: linear-gradient(90deg, var(--champagne), transparent);
+      background: linear-gradient(90deg, var(--champagne-bright), var(--champagne), transparent);
       margin: 14px 0 16px;
     }
 
@@ -215,8 +219,8 @@
 
     .meta-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 15px;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 16px;
       padding-top: 18px;
       border-top: 1px solid var(--hairline);
     }
@@ -250,6 +254,15 @@
       box-shadow: 0 0 0 3px rgba(182, 138, 62, 0.18);
     }
 
+    .other-origin-wrap {
+      display: none;
+      margin-top: 8px;
+    }
+
+    .other-origin-wrap.visible {
+      display: block;
+    }
+
     /* 스티키 진행률 바 */
     .progress-banner {
       position: sticky;
@@ -261,7 +274,7 @@
       border-radius: var(--radius-md);
       padding: 12px 20px;
       margin-bottom: 20px;
-      box-shadow: 0 10px 24px rgba(17, 32, 58, 0.08);
+      box-shadow: 0 10px 24px rgba(15, 30, 54, 0.08);
     }
 
     .progress-top {
@@ -321,12 +334,22 @@
     }
 
     .q-item {
-      padding: 20px 0;
+      padding: 20px 14px;
+      margin: 4px -14px;
+      border-radius: var(--radius-md);
       border-bottom: 1px solid var(--hairline);
+      scroll-margin-top: 86px;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
 
     .q-item:last-child {
       border-bottom: none;
+    }
+
+    .q-item.missing-focus {
+      background: var(--amber-soft);
+      border: 1.5px solid var(--champagne);
+      box-shadow: 0 0 0 4px rgba(182, 138, 62, 0.16);
     }
 
     .q-meta {
@@ -356,6 +379,16 @@
       border-radius: 999px;
     }
 
+    .q-need-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #991b1b;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
     .q-title {
       font-size: 1.03rem;
       font-weight: 600;
@@ -382,6 +415,10 @@
       }
       .luxury-card {
         padding: 22px 18px;
+      }
+      .q-item {
+        padding: 18px 10px;
+        margin: 4px -10px;
       }
     }
 
@@ -417,7 +454,7 @@
       color: var(--white);
       border-color: var(--royal-navy);
       font-weight: 600;
-      box-shadow: 0 4px 12px rgba(17, 32, 58, 0.16);
+      box-shadow: 0 4px 12px rgba(15, 30, 54, 0.16);
     }
 
     .btn-row {
@@ -441,12 +478,12 @@
     .btn-primary {
       background: linear-gradient(135deg, var(--royal-navy), var(--royal-navy-2));
       color: var(--white);
-      box-shadow: 0 8px 20px rgba(17, 32, 58, 0.2);
+      box-shadow: 0 8px 20px rgba(15, 30, 54, 0.2);
     }
 
     .btn-primary:hover {
       transform: translateY(-1px);
-      box-shadow: 0 10px 24px rgba(17, 32, 58, 0.26);
+      box-shadow: 0 10px 24px rgba(15, 30, 54, 0.26);
     }
 
     .btn-secondary {
@@ -462,11 +499,11 @@
     .error-banner {
       display: none;
       margin-top: 14px;
-      padding: 12px 16px;
+      padding: 13px 16px;
       border-radius: var(--radius-sm);
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
+      background: var(--amber-soft);
+      border: 1px solid var(--champagne-border);
+      color: var(--amber);
       font-weight: 700;
       font-size: 0.9rem;
     }
@@ -695,8 +732,11 @@
           <input type="text" id="fName" placeholder="예: 김민지 / 익명-01" />
         </div>
         <div class="field">
-          <label for="fOrigin" id="lblOrigin">출신 국가 / 지역</label>
-          <input type="text" id="fOrigin" placeholder="예: Vietnam, Mongolia, Russia..." />
+          <label for="fOrigin" id="lblOrigin">출신 국가</label>
+          <select id="fOrigin"></select>
+          <div class="other-origin-wrap" id="otherOriginWrap">
+            <input type="text" id="fOriginOther" placeholder="" />
+          </div>
         </div>
         <div class="field">
           <label for="fYears" id="lblYears">한국 거주 기간</label>
@@ -796,6 +836,21 @@
     // 배포된 Google Apps Script 웹 앱 URL을 아래 따옴표 안에 넣으세요.
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/여기에_배포된_웹앱_URL_입력/exec";
 
+    const COUNTRIES = [
+      { value: "", labels: { ko: "출신국가를 선택하세요", vi: "Chọn quốc gia xuất thân", tl: "Piliin ang bansang pinagmulan", zh: "请选择来源国家", km: "ជ្រើសរើសប្រទេសកំណើត", ja: "出身国を選択してください", mn: "Гарал үүслийн улсаа сонгоно уу", lo: "ເລືອກປະເທດຕົ້ນກຳເນີດ", ru: "Выберите страну происхождения" } },
+      { value: "베트남", labels: { ko: "베트남", vi: "Việt Nam", tl: "Vietnam", zh: "越南", km: "វៀតណាម", ja: "ベトナム", mn: "Вьетнам", lo: "ຫວຽດນາມ", ru: "Вьетнам" } },
+      { value: "필리핀", labels: { ko: "필리핀", vi: "Philippines", tl: "Pilipinas", zh: "菲律宾", km: "ហ្វីលីពីន", ja: "フィリピン", mn: "Филиппин", lo: "ຟີລິບປິນ", ru: "Филиппины" } },
+      { value: "중국", labels: { ko: "중국", vi: "Trung Quốc", tl: "Tsina", zh: "中国", km: "ចិន", ja: "中国", mn: "Хятад", lo: "ຈີນ", ru: "Китай" } },
+      { value: "캄보디아", labels: { ko: "캄보디아", vi: "Campuchia", tl: "Cambodia", zh: "柬埔寨", km: "កម្ពុជា", ja: "カンボジア", mn: "Камбож", lo: "ກຳປູເຈຍ", ru: "Камбоджа" } },
+      { value: "일본", labels: { ko: "일본", vi: "Nhật Bản", tl: "Japan", zh: "日本", km: "ជប៉ុន", ja: "日本", mn: "Япон", lo: "ຍີ່ປຸ່ນ", ru: "Япония" } },
+      { value: "몽골", labels: { ko: "몽골", vi: "Mông Cổ", tl: "Mongolia", zh: "蒙古", km: "ម៉ុងហ្គោលី", ja: "モンゴル", mn: "Монгол", lo: "ມົງໂກລີ", ru: "Монголия" } },
+      { value: "라오스", labels: { ko: "라오스", vi: "Lào", tl: "Laos", zh: "老挝", km: "ឡាវ", ja: "ラオス", mn: "Лаос", lo: "ລາວ", ru: "Лаос" } },
+      { value: "러시아", labels: { ko: "러시아", vi: "Nga", tl: "Russia", zh: "俄罗斯", km: "រុស្ស៊ី", ja: "ロシア", mn: "Орос", lo: "ລັດເຊຍ", ru: "Россия" } },
+      { value: "태국", labels: { ko: "태국", vi: "Thái Lan", tl: "Thailand", zh: "泰国", km: "ថៃ", ja: "タイ", mn: "Тайланд", lo: "ໄທ", ru: "Таиланд" } },
+      { value: "우즈베키스탄", labels: { ko: "우즈베키스탄", vi: "Uzbekistan", tl: "Uzbekistan", zh: "乌兹别克斯坦", km: "អ៊ូសបេគីស្ថាន", ja: "ウズベキスタン", mn: "Узбекистан", lo: "ອຸສເບກິດສະຖານ", ru: "Узбекистан" } },
+      { value: "기타", labels: { ko: "기타 (직접 입력)", vi: "Khác (Tự nhập)", tl: "Iba pa (Ilagay)", zh: "其他（手动输入）", km: "ផ្សេងៗ (បញ្ចូលដោយខ្លួនឯង)", ja: "その他（直接入力）", mn: "Бусад (Бичих)", lo: "ອື່ນໆ (ພິມເອງ)", ru: "Другое (Указать)" } }
+    ];
+
     const LANGS = {
       ko: {
         koSubLabel: "한국어 원문 병기",
@@ -805,7 +860,8 @@
         intro: "김제시가족센터에서 결혼이민자 여러분의 안정적인 지역 정착과 따뜻한 가족·이웃 소통을 지원하기 위해 마련한 상호문화 역량 자가진단입니다. (총 20문항 · 5점 척도)",
         footer: "김제시가족센터 · 결혼이민자 상호문화 역량 자가진단 시스템",
         name: "성명 / 이니셜",
-        origin: "출신 국가 / 지역",
+        origin: "출신 국가",
+        originOtherPlaceholder: "출신 국가명을 직접 입력해 주세요",
         years: "한국 거주 기간",
         wave: "조사 구분",
         waveValue: "일반 진단",
@@ -813,7 +869,8 @@
         qTitle: "설문 문항 (20문항)",
         scale: ["1. 전혀 그렇지 않다", "2. 그렇지 않다", "3. 보통이다", "4. 그렇다", "5. 매우 그렇다"],
         revTag: "역채점",
-        alert: "응답하지 않은 문항이 있습니다. 20개 문항을 모두 선택해 주세요.",
+        needTag: "미응답 문항",
+        jumpAlert: "아직 응답하지 않은 문항이 {rem}개 있습니다(남은 미응답: {ids}). 해당 문항으로 이동했습니다. 한 번 더 누르면 다음 미응답 문항으로 이동합니다.",
         calc: "결과표 보기",
         reset: "초기화",
         resTitle: "김제시가족센터 상호문화 역량 결과표",
@@ -874,7 +931,8 @@
         intro: "Bảng tự đánh giá do Trung tâm Gia đình Gimje thực hiện nhằm hỗ trợ người nhập cư kết hôn ổn định cuộc sống và kết nối ấm áp với gia đình, hàng xóm, cộng đồng.",
         footer: "Trung tâm Gia đình Gimje · Hệ thống tự đánh giá năng lực liên văn hóa",
         name: "Họ tên / Viết tắt",
-        origin: "Quốc gia / Khu vực",
+        origin: "Quốc gia xuất thân",
+        originOtherPlaceholder: "Vui lòng nhập tên quốc gia",
         years: "Thời gian sống tại Hàn",
         wave: "Phân loại khảo sát",
         waveValue: "일반 진단",
@@ -882,7 +940,8 @@
         qTitle: "Câu hỏi khảo sát (20 câu)",
         scale: ["1. Hoàn toàn không đồng ý", "2. Không đồng ý", "3. Bình thường", "4. Đồng ý", "5. Hoàn toàn đồng ý"],
         revTag: "Đảo điểm",
-        alert: "Vui lòng trả lời đầy đủ cả 20 câu hỏi trước khi xem kết quả.",
+        needTag: "Chưa trả lời",
+        jumpAlert: "Còn {rem} câu chưa trả lời ({ids}). Đã cuộn tới câu hỏi tiếp theo cần trả lời.",
         calc: "Xem bảng kết quả",
         reset: "Đặt lại",
         resTitle: "Bảng kết quả đánh giá — Trung tâm Gia đình Gimje",
@@ -943,7 +1002,8 @@
         intro: "Self-assessment ng Gimje Family Center upang suportahan ang matatag na pamumuhay at maayos na pakikipag-ugnayan ng mga marriage migrants sa pamilya at komunidad.",
         footer: "Gimje Family Center · Intercultural Competence Self-Assessment",
         name: "Pangalan / Inisyal",
-        origin: "Bansa / Rehiyon",
+        origin: "Bansang Pinagmulan",
+        originOtherPlaceholder: "Ilagay ang bansang pinagmulan",
         years: "Tagal sa Korea",
         wave: "Uri ng Sarbey",
         waveValue: "일반 진단",
@@ -951,7 +1011,8 @@
         qTitle: "Mga Tanong (20 Aytem)",
         scale: ["1. Lubos na hindi sumasang-ayon", "2. Hindi sumasang-ayon", "3. Katamtaman", "4. Sumasang-ayon", "5. Lubos na sumasang-ayon"],
         revTag: "Reverse",
-        alert: "Pakisagutan ang lahat ng 20 tanong bago tingnan ang resulta.",
+        needTag: "Walang sagot",
+        jumpAlert: "May {rem} tanong pang hindi nasasagutan ({ids}). Inilipat ka sa susunod na walang sagot.",
         calc: "Tingnan ang Resulta",
         reset: "I-reset",
         resTitle: "Resulta ng Pagsusuri — Gimje Family Center",
@@ -1012,7 +1073,8 @@
         intro: "由金堤市家庭中心开展的自评问卷，旨在支持结婚移民者在韩国稳定定居，并与家人、邻里及社区建立温暖沟通。",
         footer: "金堤市家庭中心 · 结婚移民者跨文化能力自评系统",
         name: "姓名 / 缩写",
-        origin: "来源国家 / 地区",
+        origin: "来源国家",
+        originOtherPlaceholder: "请输入您的来源国家",
         years: "在韩居住年限",
         wave: "调查类别",
         waveValue: "일반 진단",
@@ -1020,7 +1082,8 @@
         qTitle: "问卷题目（共20题）",
         scale: ["1. 非常不同意", "2. 不同意", "3. 一般", "4. 同意", "5. 非常同意"],
         revTag: "反向计分",
-        alert: "尚有未作答的题目，请完成全部20题后再查看结果。",
+        needTag: "未作答",
+        jumpAlert: "还有 {rem} 道题未作答（{ids}），已为您定位到未作答题目；再次点击可依次跳转至下一题。",
         calc: "查看结果表",
         reset: "重置",
         resTitle: "金堤市家庭中心 跨文化能力结果表",
@@ -1081,7 +1144,8 @@
         intro: "កម្រងវាយតម្លៃដោយខ្លួនឯងរបស់មជ្ឈមណ្ឌលគ្រួសារគីមជេ ដើម្បីគាំទ្រការរស់នៅប្រកបដោយស្ថិរភាព និងទំនាក់ទំនងកក់ក្តៅក្នុងគ្រួសារ និងសហគមន៍។",
         footer: "មជ្ឈមណ្ឌលគ្រួសារគីមជេ · ប្រព័ន្ធវាយតម្លៃសមត្ថភាពអន្តរវប្បធម៌",
         name: "ឈ្មោះ / អក្សរកាត់",
-        origin: "ប្រទេស / តំបន់កំណើត",
+        origin: "ប្រទេសកំណើត",
+        originOtherPlaceholder: "សូមបញ្ចូលឈ្មោះប្រទេសកំណើត",
         years: "រយៈពេលរស់នៅកូរ៉េ",
         wave: "ប្រភេទស្ទង់មតិ",
         waveValue: "일반 진단",
@@ -1089,7 +1153,8 @@
         qTitle: "សំណួរស្ទង់មតិ (២០ សំណួរ)",
         scale: ["1. មិនយល់ស្របទាល់តែសោះ", "2. មិនយល់ស្រប", "3. ធម្មតា", "4. យល់ស្រប", "5. យល់ស្របទាំងស្រុង"],
         revTag: "ពិន្ទុបញ្ច្រាស",
-        alert: "សូមឆ្លើយសំណួរឱ្យគ្រប់ទាំង ២០ សំណួរជាមុនសិន។",
+        needTag: "មិនទាន់ឆ្លើយ",
+        jumpAlert: "នៅសល់សំណួរ {rem} ដែលមិនទាន់ឆ្លើយ ({ids})។ បាននាំទៅកាន់សំណួរមិនទាន់ឆ្លើយបន្ទាប់។",
         calc: "មើលតារាងលទ្ធផល",
         reset: "កំណត់ឡើងវិញ",
         resTitle: "តារាងលទ្ធផល — មជ្ឈមណ្ឌលគ្រួសារគីមជេ",
@@ -1150,7 +1215,8 @@
         intro: "金堤市家族センターが結婚移住者の皆さまの安定した地域定着と、家族・近隣・地域社会との温かな対話を支援するために実施する自己診断です。",
         footer: "金堤市家族センター · 結婚移住者 異文化理解自己診断",
         name: "氏名 / イニシャル",
-        origin: "出身国 / 地域",
+        origin: "出身国",
+        originOtherPlaceholder: "出身国名を入力してください",
         years: "韓国滞在期間",
         wave: "調査区分",
         waveValue: "일반 진단",
@@ -1158,7 +1224,8 @@
         qTitle: "質問項目（全20問）",
         scale: ["1. 全くそう思わない", "2. そう思わない", "3. どちらともいえない", "4. そう思う", "5. 非常にそう思う"],
         revTag: "逆転項目",
-        alert: "未回答の質問があります。全20問に回答してください。",
+        needTag: "未回答",
+        jumpAlert: "未回答の質問が{rem}件あります（{ids}）。該当の質問へ移動しました。もう一度押すと次の未回答へ進みます。",
         calc: "結果表を見る",
         reset: "リセット",
         resTitle: "診断結果表 — 金堤市家族センター",
@@ -1219,7 +1286,8 @@
         intro: "Гэрлэлтийн цагаачдын орон нутагт тогтвор суурьших, гэр бүл болон хөршүүдтэйгээ эвсэг харилцахад дэмжлэг үзүүлэх зорилготой өөрийн үнэлгээний судалгаа юм.",
         footer: "Кимжэ Гэр бүлийн төв · Соёл хоорондын чадварын үнэлгээ",
         name: "Нэр / Товчилсон нэр",
-        origin: "Гарал үүслийн улс / бүс",
+        origin: "Гарал үүслийн улс",
+        originOtherPlaceholder: "Гарал үүслийн улсаа бичнэ үү",
         years: "Солонгост амьдарсан хугацаа",
         wave: "Судалгааны төрөл",
         waveValue: "일반 진단",
@@ -1227,7 +1295,8 @@
         qTitle: "Судалгааны асуултууд (20 асуулт)",
         scale: ["1. Огт санал нийлэхгүй", "2. Санал нийлэхгүй", "3. Дунд зэрэг", "4. Санал нийлнэ", "5. Маш их санал нийлнэ"],
         revTag: "Урвуу оноо",
-        alert: "Хариулаагүй асуулт байна. Бүх 20 асуултад хариулна уу.",
+        needTag: "Хариулаагүй",
+        jumpAlert: "Хариулаагүй {rem} асуулт байна ({ids}). Дараагийн хариулаагүй асуулт руу шилжлээ.",
         calc: "Үр дүн харах",
         reset: "Цэвэрлэх",
         resTitle: "Үнэлгээний хүснэгт — Кимжэ Гэр бүлийн төв",
@@ -1288,7 +1357,8 @@
         intro: "ແບບປະເມີນຕົນເອງໂດຍສູນຄອບຄົວກິມເຈ ເພື່ອສະໜັບສະໜູນການຕັ້ງຖິ່ນຖານທີ່ໝັ້ນຄົງ ແລະ ການສື່ສານທີ່ອົບອຸ່ນກັບຄອບຄົວ ແລະ ຊຸມຊົນ.",
         footer: "ສູນຄອບຄົວກິມເຈ · ລະບົບປະເມີນຄວາມສາມາດຂ້າມວັດທະນະທຳ",
         name: "ຊື່ / ຕົວຫຍໍ້",
-        origin: "ປະເທດ / ພາກພື້ນຕົ້ນກຳເນີດ",
+        origin: "ປະເທດຕົ້ນກຳເນີດ",
+        originOtherPlaceholder: "ກະລຸນາພິມຊື່ປະເທດຕົ້ນກຳເນີດ",
         years: "ໄລຍະເວລາອາໄສຢູ່ເກົາຫຼີ",
         wave: "ປະເພດການສຳຫຼວດ",
         waveValue: "일반 진단",
@@ -1296,7 +1366,8 @@
         qTitle: "ຄຳຖາມສຳຫຼວດ (20 ຂໍ້)",
         scale: ["1. ບໍ່ເຫັນດີເລີຍ", "2. ບໍ່ເຫັນດີ", "3. ປານກາງ", "4. ເຫັນດີ", "5. ເຫັນດີຢ່າງຍິ່ງ"],
         revTag: "ປີ້ນຄະແນນ",
-        alert: "ຍັງມີຄຳຖາມທີ່ບໍ່ທັນໄດ້ຕອບ ກະລຸນາຕອບໃຫ້ຄົບທັງ 20 ຂໍ້.",
+        needTag: "ຍັງບໍ່ຕອບ",
+        jumpAlert: "ຍັງມີ {rem} ຂໍ້ທີ່ບໍ່ທັນໄດ້ຕອບ ({ids}). ໄດ້ເລື່ອນໄປຫາຄຳຖາມທີ່ຍັງບໍ່ຕອບແລ້ວ.",
         calc: "ເບິ່ງຕາຕະລາງຜົນ",
         reset: "ລ້າງຂໍ້ມູນ",
         resTitle: "ຕາຕະລາງຜົນ — ສູນຄອບຄົວກິມເຈ",
@@ -1357,7 +1428,8 @@
         intro: "Опрос самооценки Семейного центра Кимчэ для поддержки комфортной адаптации и тёплого диалога в семье, соседстве и местном сообществе.",
         footer: "Семейный центр Кимчэ · Система самооценки межкультурной компетентности",
         name: "Имя / Инициалы",
-        origin: "Страна / Регион",
+        origin: "Страна происхождения",
+        originOtherPlaceholder: "Введите страну происхождения",
         years: "Срок жизни в Корее",
         wave: "Тип опроса",
         waveValue: "일반 진단",
@@ -1365,7 +1437,8 @@
         qTitle: "Вопросы анкеты (20 пунктов)",
         scale: ["1. Совершенно не согласен(а)", "2. Не согласен(а)", "3. Нейтрально", "4. Согласен(а)", "5. Полностью согласен(а)"],
         revTag: "Обратный балл",
-        alert: "Остались неотвеченные вопросы. Пожалуйста, ответьте на все 20 вопросов.",
+        needTag: "Без ответа",
+        jumpAlert: "Осталось {rem} неотвеченных вопросов ({ids}). Переход к следующему вопросу.",
         calc: "Показать результат",
         reset: "Сбросить",
         resTitle: "Результаты оценки — Семейный центр Кимчэ",
@@ -1707,6 +1780,7 @@
     let showKo = true;
     let lastResult = null;
     let submittedSignature = null;
+    let jumpCursorIndex = 0;
 
     function getAnswersMap() {
       const map = {};
@@ -1717,6 +1791,36 @@
       return map;
     }
 
+    function getSelectedOrigin() {
+      const selVal = document.getElementById("fOrigin").value;
+      if (selVal === "기타") {
+        const customVal = document.getElementById("fOriginOther").value.trim();
+        return customVal || "기타";
+      }
+      return selVal || "-";
+    }
+
+    function syncOtherOriginVisibility() {
+      const selVal = document.getElementById("fOrigin").value;
+      const wrap = document.getElementById("otherOriginWrap");
+      if (selVal === "기타") {
+        wrap.classList.add("visible");
+      } else {
+        wrap.classList.remove("visible");
+      }
+    }
+
+    function renderCountrySelect(preserveValue) {
+      const select = document.getElementById("fOrigin");
+      const currentVal = preserveValue !== undefined ? preserveValue : select.value;
+      select.innerHTML = COUNTRIES.map(
+        (c) => `<option value="${c.value}">${c.labels[lang] || c.labels.ko}</option>`
+      ).join("");
+      select.value = currentVal;
+      document.getElementById("fOriginOther").placeholder = LANGS[lang].originOtherPlaceholder;
+      syncOtherOriginVisibility();
+    }
+
     function updateProgress() {
       const t = LANGS[lang];
       const answeredCount = Object.keys(getAnswersMap()).length;
@@ -1724,6 +1828,13 @@
       document.getElementById("uiProgressLabel").textContent = t.progress;
       document.getElementById("uiProgressCount").textContent = `${answeredCount} / ${ITEMS.length} (${pct}%)`;
       document.getElementById("progressBar").style.width = `${pct}%`;
+    }
+
+    function clearMissingHighlights() {
+      document.querySelectorAll(".q-item.missing-focus").forEach((el) => {
+        el.classList.remove("missing-focus");
+      });
+      document.querySelectorAll(".q-need-pill").forEach((el) => el.remove());
     }
 
     function renderForm() {
@@ -1741,13 +1852,14 @@
       document.getElementById("lblYears").textContent = t.years;
       document.getElementById("lblWave").textContent = t.wave;
 
+      renderCountrySelect();
+
       const waveSelect = document.getElementById("fWave");
       waveSelect.innerHTML = `<option value="일반 진단">${t.waveValue}</option>`;
       waveSelect.value = "일반 진단";
 
       document.getElementById("uiQuestionsTitle").textContent = t.qTitle;
       document.getElementById("uiScaleCard").textContent = t.scale.join("  ·  ");
-      document.getElementById("errorBanner").textContent = t.alert;
       document.getElementById("btnCalc").textContent = t.calc;
       document.getElementById("btnReset").textContent = t.reset;
 
@@ -1767,6 +1879,7 @@
       ITEMS.forEach((it) => {
         const item = document.createElement("div");
         item.className = "q-item";
+        item.id = `q_card_${it.id}`;
 
         const koSub =
           lang !== "ko" && showKo
@@ -1802,6 +1915,10 @@
           radio.addEventListener("change", () => {
             item.querySelectorAll(".choice-btn").forEach((lbl) => lbl.classList.remove("selected"));
             radio.closest(".choice-btn").classList.add("selected");
+            item.classList.remove("missing-focus");
+            const badge = item.querySelector(".q-need-pill");
+            if (badge) badge.remove();
+            document.getElementById("errorBanner").style.display = "none";
             updateProgress();
           });
         });
@@ -1813,6 +1930,45 @@
       if (lastResult) {
         buildResult(false, false);
       }
+    }
+
+    function jumpToNextMissingQuestion(map) {
+      const t = LANGS[lang];
+      const missingItems = ITEMS.filter((it) => map[it.id] === undefined);
+      if (!missingItems.length) return;
+
+      clearMissingHighlights();
+
+      // 모든 미응답 문항에 '미응답 문항' 배지 표시
+      missingItems.forEach((it) => {
+        const card = document.getElementById(`q_card_${it.id}`);
+        if (card) {
+          const meta = card.querySelector(".q-meta");
+          if (meta && !meta.querySelector(".q-need-pill")) {
+            const pill = document.createElement("span");
+            pill.className = "q-need-pill";
+            pill.textContent = `${t.needTag} #${it.id}`;
+            meta.appendChild(pill);
+          }
+        }
+      });
+
+      // 순차 커서 기준으로 다음 미응답 문항 선택
+      const target = missingItems[jumpCursorIndex % missingItems.length];
+      jumpCursorIndex = (jumpCursorIndex + 1) % missingItems.length;
+
+      const targetCard = document.getElementById(`q_card_${target.id}`);
+      if (targetCard) {
+        targetCard.classList.add("missing-focus");
+        targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      const errorBanner = document.getElementById("errorBanner");
+      const idSummary = missingItems.map((m) => `#${m.id}`).join(", ");
+      errorBanner.textContent = t.jumpAlert
+        .replace("{rem}", String(missingItems.length))
+        .replace("{ids}", idSummary);
+      errorBanner.style.display = "block";
     }
 
     function gradeForAvg(avg, t) {
@@ -1848,7 +2004,7 @@
         .map((k, i) => pt(i, Math.max(0.08, avgs[k] / 5)).join(","))
         .join(" ");
 
-      html += `<polygon points="${dataPoly}" fill="rgba(17, 32, 58, 0.22)" stroke="#11203a" stroke-width="2.2" />`;
+      html += `<polygon points="${dataPoly}" fill="rgba(15, 30, 54, 0.22)" stroke="#0f1e36" stroke-width="2.2" />`;
 
       keys.forEach((k, i) => {
         const [px, py] = pt(i, Math.max(0.08, avgs[k] / 5));
@@ -1857,7 +2013,7 @@
         const [lx, ly] = pt(i, 1.24);
         const anchor = i === 1 ? "start" : i === 3 ? "end" : "middle";
         const shortName = t.domains[k].replace(/^\d+\.\s*/, "").slice(0, 12);
-        html += `<text x="${lx}" y="${ly + 4}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#11203a">${shortName}</text>`;
+        html += `<text x="${lx}" y="${ly + 4}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#0f1e36">${shortName}</text>`;
       });
 
       svg.innerHTML = html;
@@ -1906,15 +2062,18 @@
 
     function buildResult(shouldScroll = true, shouldSync = true) {
       const t = LANGS[lang];
-      const alertBox = document.getElementById("errorBanner");
       const map = getAnswersMap();
 
       if (Object.keys(map).length < ITEMS.length) {
-        alertBox.style.display = "block";
-        if (shouldScroll) alertBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (shouldScroll) {
+          jumpToNextMissingQuestion(map);
+        }
         return;
       }
-      alertBox.style.display = "none";
+
+      jumpCursorIndex = 0;
+      clearMissingHighlights();
+      document.getElementById("errorBanner").style.display = "none";
 
       const sums = { openness: 0, engagement: 0, confidence: 0, coordination: 0 };
       ITEMS.forEach((it) => {
@@ -1928,7 +2087,7 @@
       const totalGr = gradeForAvg(totalAvg, t);
 
       const name = document.getElementById("fName").value.trim() || "-";
-      const origin = document.getElementById("fOrigin").value.trim() || "-";
+      const origin = getSelectedOrigin();
       const years = document.getElementById("fYears").value || "-";
       const wave = "일반 진단";
 
@@ -2042,6 +2201,10 @@
       renderForm();
     });
 
+    document.getElementById("fOrigin").addEventListener("change", () => {
+      syncOtherOriginVisibility();
+    });
+
     document.getElementById("toggleKoSub").addEventListener("change", (e) => {
       showKo = e.target.checked;
       renderForm();
@@ -2057,6 +2220,8 @@
         document.getElementById("errorBanner").style.display = "none";
         document.getElementById("resultCard").style.display = "none";
         document.getElementById("syncMsg").textContent = "";
+        document.getElementById("fOriginOther").value = "";
+        jumpCursorIndex = 0;
         lastResult = null;
         submittedSignature = null;
         renderForm();
